@@ -223,7 +223,8 @@ fmt = thfmt(fmtName)
 dat = bgmdat(datName)
 # 初始化total变量
 total = 0
-# 初始化total变量
+# 初始化iniFile变量
+iniFile = None
 
 if iniMode:
     # 初始化ini
@@ -302,14 +303,14 @@ for bgm in fmt.bgmList:
             wav_path = bgm.name
             mp3_path = f"{Path(bgm.name).stem}.mp3"
             subprocess.run(
-                ["ffmpeg", "-y", "-i", wav_path, "-codec:a", "libmp3lame", "-qscale:a", "0", mp3_path],
+                ["ffmpeg", "-y", "-i", wav_path, "-codec:a", "libmp3lame", "-b:a", "320k", mp3_path],
                 check=True,
                 capture_output=True,
                 text=True,
             )
             if not lsMode:
                 print(f"Converted {wav_path} -> {mp3_path}")
-    if iniMode:
+    if iniMode and iniFile is not None:
         if not lsMode:
             print(bgm.name)
         sT = hex(bgm.startTime)
@@ -332,6 +333,6 @@ if dat.dat.tell() > 0:
 
 # 经典无用代码
 dat.close()
-if iniMode:
+if iniMode and iniFile is not None:
     iniFile.close()
     print("BgmForAll.ini生成完毕")

@@ -1,6 +1,12 @@
+#!/usr/bin/env python3
+"""
+Dialogue processing utilities.
+"""
+
 import os
 import re
 import argparse
+from pathlib import Path
 
 # 版本号与音乐名的映射
 VERSION_TO_MUSIC = {
@@ -18,44 +24,8 @@ VERSION_TO_MUSIC = {
 }
 
 
-def main():
-    # 添加外部参数解析
-    parser = argparse.ArgumentParser(
-        description="Process dialogue files with version info."
-    )
-    parser.add_argument(
-        "--thver", required=True, help="Specify the TH version (e.g., TH17)."
-    )
-    args = parser.parse_args()
-    thver = args.thver  # 获取版本号
-
-    # 根据版本号获取音乐名
-    if thver not in VERSION_TO_MUSIC:
-        raise ValueError(f"Unsupported version: {thver}")
-    music_name = VERSION_TO_MUSIC[thver]
-
-    path = "./msg/"
-    output_dir = "./dialogue/"  # 输出文件夹路径
-
-    # 确保输出文件夹存在
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-
-    for root, folders, files in os.walk(path):
-        for file in files:
-            if (
-                file in [".gitignore"]
-                or "staff" in file
-                or "vs" in file
-                or "end" in file
-                or "output" in file
-            ):
-                continue
-            else:
-                convertMsg(root, file, output_dir, music_name)
-
-
-def convertMsg(root, file_name, output_dir, music_name):
+def convertMsg(root: str, file_name: str, output_dir: str, music_name: str) -> None:
+    """Convert a single MSG file to dialogue format."""
     # 提取文件名中的数字
     match = re.search(r"\d+", file_name)
     if match:
@@ -157,7 +127,6 @@ def convertMsg(root, file_name, output_dir, music_name):
                 parsed_lines.append("zh")
                 parsed_lines.append("")
                 current_dialogue = []
-# ...existing code...
     # 文件结束时输出剩余对话块
     if current_dialogue:
         if current_char == "7":
@@ -180,6 +149,48 @@ def convertMsg(root, file_name, output_dir, music_name):
         output_file.write("\n".join(parsed_lines))
 
     print("解析完成，结果已保存。")
+
+
+def process_dialogue_files(thver: str, msg_dir: Path, dialogue_dir: Path) -> None:
+    """Process all dialogue files for a given TH version."""
+    # 根据版本号获取音乐名
+    if thver not in VERSION_TO_MUSIC:
+        raise ValueError(f"Unsupported version: {thver}")
+    music_name = VERSION_TO_MUSIC[thver]
+
+    # 确保输出文件夹存在
+    dialogue_dir.mkdir(exist_ok=True)
+
+    for root, folders, files in os.walk(str(msg_dir)):
+        for file in files:
+            if (
+                file in [".gitignore"]
+                or "staff" in file
+                or "vs" in file
+                or "end" in file
+                or "output" in file
+            ):
+                continue
+            else:
+                convertMsg(root, file, str(dialogue_dir), music_name)
+
+
+def main():
+    """Main function for command-line usage."""
+    # 添加外部参数解析
+    parser = argparse.ArgumentParser(
+        description="Process dialogue files with version info."
+    )
+    parser.add_argument(
+        "--thver", required=True, help="Specify the TH version (e.g., TH17)."
+    )
+    args = parser.parse_args()
+    thver = args.thver  # 获取版本号
+
+    msg_dir = Path("./msg/")
+    dialogue_dir = Path("./dialogue/")
+
+    process_dialogue_files(thver, msg_dir, dialogue_dir)
 
 
 if __name__ == "__main__":

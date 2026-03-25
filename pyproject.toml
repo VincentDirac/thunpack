@@ -1,12 +1,11 @@
 [project]
 authors = [{name = "VincentDirac", email = "VincentDirac@qq.com"}]
 dependencies = [
-    "chardet>=5.0.0",
-    "numpy>=1.24.0",
-    "tqdm>=4.64.0",
+    "chardet>=7.2.0",
+    "numpy>=2.4.3",
 ]
 name = "thtk-Unpack_All_in_One"
-requires-python = ">= 3.11"
+requires-python = ">= 3.14"
 version = "0.1.0"
 
 [project.scripts]

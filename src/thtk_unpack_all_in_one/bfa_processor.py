@@ -1,14 +1,13 @@
+#!/usr/bin/env python3
+"""
+BGM metadata processing utilities.
+"""
+
 from argparse import ArgumentParser
-
-arg_parser = ArgumentParser()
-arg_parser.add_argument("-c", "--cmt", help="musiccmt文件名(路径)", metavar="File")
-arg_parser.add_argument("-d", "--dir", help="BFA配置所在目录", metavar="File")
-args = arg_parser.parse_args()
-cmtName = args.cmt if args.cmt else "./data/musiccmt.txt"
-bfaDir = args.dir if args.dir else "./bgm/"
+import os
 
 
-def getMusicCMT(filePath):
+def getMusicCMT(filePath: str) -> dict:
     with open(filePath, "r+", encoding="utf-8") as f:
         bgmObj = {}
         bgmFileName = ""
@@ -25,7 +24,7 @@ def getMusicCMT(filePath):
     return bgmObj
 
 
-def getBFAJson(bgmObj, filePath):
+def getBFAJson(bgmObj: dict, filePath: str) -> dict:
     with open(filePath, "r+", encoding="utf-8") as f:
         info = {}
         bgmList = []
@@ -65,7 +64,7 @@ def getBFAJson(bgmObj, filePath):
 
 
 # 输出新的BFA信息
-def outputBFA(bfaInfo, filePath):
+def outputBFA(bfaInfo: dict, filePath: str) -> None:
     with open(filePath, "w+", encoding="utf-8") as f:
         f.write("[THBGM]\n")
         for line in bfaInfo:
@@ -84,7 +83,7 @@ def outputBFA(bfaInfo, filePath):
 
 
 # 输出曲目列表（排序后）
-def outputBGMListWithSort(bgmList, filePath):
+def outputBGMListWithSort(bgmList: list, filePath: str) -> None:
     with open(filePath, "w+", encoding="utf-8") as f:
         # 按文件序号排序BGM
         bgmList = sorted(bgmList, key=lambda k: k["FileName"])
@@ -93,7 +92,25 @@ def outputBGMListWithSort(bgmList, filePath):
             f.write(bgmLine)
 
 
-bgmInfo = getMusicCMT(cmtName)
-bfaInfo = getBFAJson(bgmInfo, bfaDir + "BgmForAll.ini")
-outputBFA(bfaInfo, bfaDir + "BgmForAll+.ini")
-outputBGMListWithSort(bfaInfo["BGM"], bfaDir + "BgmList.txt")
+def process_bgm_metadata(cmt_path: str, bfa_dir: str) -> None:
+    """Process BGM metadata from musiccmt and BgmForAll.ini to generate enhanced files."""
+    bgmInfo = getMusicCMT(cmt_path)
+    bfaInfo = getBFAJson(bgmInfo, os.path.join(bfa_dir, "BgmForAll.ini"))
+    outputBFA(bfaInfo, os.path.join(bfa_dir, "BgmForAll+.ini"))
+    outputBGMListWithSort(bfaInfo["BGM"], os.path.join(bfa_dir, "BgmList.txt"))
+
+
+def main():
+    """Main function for command-line usage."""
+    arg_parser = ArgumentParser()
+    arg_parser.add_argument("-c", "--cmt", help="musiccmt文件名(路径)", metavar="File")
+    arg_parser.add_argument("-d", "--dir", help="BFA配置所在目录", metavar="File")
+    args = arg_parser.parse_args()
+    cmtName = args.cmt if args.cmt else "./data/musiccmt.txt"
+    bfaDir = args.dir if args.dir else "./bgm/"
+
+    process_bgm_metadata(cmtName, bfaDir)
+
+
+if __name__ == '__main__':
+    main()
