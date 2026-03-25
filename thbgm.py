@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from os.path import exists, getsize
+from pathlib import Path
 from io import BufferedReader
 from configparser import RawConfigParser
 from argparse import ArgumentParser
@@ -52,40 +53,36 @@ class thfmt:
         if not exists(fmt):
             raise FileNotFoundError(f"找不到{fmt}，退出...")
         self.fileName = fmt
-        f = open(fmt, "rb")
-        bgmList = []
-        self.fmt = f
-        f.seek(0, 2)  # 指针移到末尾
-        size = f.tell()
-        f.seek(0)
-        # 循环读取直到结束，每首52字节（十六进制编辑器数出来的，也不知道是不是字节）
-        while f.tell() < size:
-            bgm = f.read(52)
-            if len(bgm) == 52:
-                fileName = bgm[:16].replace(b"\x00", b"").decode("utf-8")
-                # 文档来自网络，都要小端序排列
-                startTime = int.from_bytes(bgm[16:20], "little")  # bgm开始偏移量
-                duration = int.from_bytes(bgm[20:24], "little")  # bgm时长
-                loopStart = int.from_bytes(bgm[24:28], "little")  # 循环节开始
-                loopDuration = int.from_bytes(bgm[28:32], "little")  # 循环长度
-                channles = int.from_bytes(bgm[34:36], "little")  # 声道数
-                sample = int.from_bytes(bgm[36:40], "little")  # 采样率
-                bits = int.from_bytes(bgm[46:48], "little")  # 采样位数
-                bgm = {
-                    "name": fileName,
-                    "duration": duration,
-                    "startTime": startTime,
-                    "loopStart": loopStart,
-                    "loopDuration": loopDuration,
-                    "channels": channles,
-                    "sample": sample,
-                    "bits": bits,
-                }
-                bgmList.append(thbgm(bgm))
+        with open(fmt, "rb") as f:
+            bgmList = []
+            f.seek(0, 2)  # 指针移到末尾
+            size = f.tell()
+            f.seek(0)
+            # 循环读取直到结束，每首52字节（十六进制编辑器数出来的，也不知道是不是字节）
+            while f.tell() < size:
+                bgm = f.read(52)
+                if len(bgm) == 52:
+                    fileName = bgm[:16].replace(b"\x00", b"").decode("utf-8")
+                    # 文档来自网络，都要小端序排列
+                    startTime = int.from_bytes(bgm[16:20], "little")  # bgm开始偏移量
+                    duration = int.from_bytes(bgm[20:24], "little")  # bgm时长
+                    loopStart = int.from_bytes(bgm[24:28], "little")  # 循环节开始
+                    loopDuration = int.from_bytes(bgm[28:32], "little")  # 循环长度
+                    channles = int.from_bytes(bgm[34:36], "little")  # 声道数
+                    sample = int.from_bytes(bgm[36:40], "little")  # 采样率
+                    bits = int.from_bytes(bgm[46:48], "little")  # 采样位数
+                    bgm = {
+                        "name": fileName,
+                        "duration": duration,
+                        "startTime": startTime,
+                        "loopStart": loopStart,
+                        "loopDuration": loopDuration,
+                        "channels": channles,
+                        "sample": sample,
+                        "bits": bits,
+                    }
+                    bgmList.append(thbgm(bgm))
         self.bgmList = bgmList
-
-    def close(self) -> None:
-        self.fmt.close()
 
 
 # thbgm.dat处理类
@@ -169,6 +166,9 @@ class riff:
     def write(self, bytesData: bytes) -> None:
         self._WAV_FILE.writeframes(bytesData)
 
+    def close(self) -> None:
+        self._WAV_FILE.close()
+
     # def getBytes(self) -> bytes:
     #     return b''.join(self.BYTESDATA)
 
@@ -197,8 +197,10 @@ arg_parser.add_argument(
 arg_parser.add_argument(
     "-L", "--loop", help="指定循环部分循环次数（WAV模式）", type=int, metavar="Number"
 )
+arg_parser.add_argument("--fade", help="淡出时长（秒），默认3", type=float, default=3.0, metavar="Seconds")
 arg_parser.add_argument("-l", "--ls", help="列出fmt内所有bgm", action="store_true")
 arg_parser.add_argument("-W", "--wav", help="解包wav", action="store_true")
+arg_parser.add_argument("-M", "--mp3", help="使用ffmpeg生成mp3（需要ffmpeg可用）", action="store_true")
 arg_parser.add_argument("-I", "--ini", help="生成BgmForAll.ini", action="store_true")
 
 # 狗屎代码要来力！
@@ -208,11 +210,12 @@ datName = args.dat if args.dat else "thbgm.dat"
 lsMode = True if args.ls else False
 iniMode = True if args.ini else False
 wavMode = True if args.wav else False
+mp3Mode = True if args.mp3 else False
 loopMode = True if args.loop else False
 fileMode = True if args.file else False
 
-print("THBGM-UNPacker v1.03.6")
-print("Copyright © 2025 zjkwdy, vincent. All rights reserved.")
+print("THBGM-UNPacker v1.03.7")
+print("Copyright (c) 2026 zjkwdy, vincent. All rights reserved.")
 print()
 # 打开bgm.fmt,初始化
 fmt = thfmt(fmtName)
@@ -221,7 +224,6 @@ dat = bgmdat(datName)
 # 初始化total变量
 total = 0
 # 初始化total变量
-iniFile = open("BgmForAll.ini", "w+")
 
 if iniMode:
     # 初始化ini
@@ -265,11 +267,11 @@ for bgm in fmt.bgmList:
             loopBytes = dat.read(bgm.loopDuration - bgm.loopSart)  # 读入整个循环
 
             # 计算淡出样本数
-            fade_duration = 3  # 淡出时长（秒）
+            fade_duration = args.fade  # 淡出时长（秒）
             sample_rate = bgm.sample  # 采样率
             channels = bgm.channels  # 声道数
             sample_width = bgm.bits // 8  # 每个样本的字节数
-            fade_samples = fade_duration * sample_rate * channels
+            fade_samples = int(fade_duration * sample_rate * channels)
 
             # 提取淡出部分数据
             fade_data = loopBytes[: fade_samples * sample_width]
@@ -288,6 +290,25 @@ for bgm in fmt.bgmList:
 
             # 写入淡出部分数据
             wav.write(faded_audio.tobytes())
+        wav.close()  # 关闭WAV文件
+
+        if mp3Mode:
+            import shutil
+            import subprocess
+
+            if not shutil.which("ffmpeg"):
+                raise FileNotFoundError("未找到ffmpeg，请安装并加入PATH后重试")
+
+            wav_path = bgm.name
+            mp3_path = f"{Path(bgm.name).stem}.mp3"
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", wav_path, "-codec:a", "libmp3lame", "-qscale:a", "0", mp3_path],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            if not lsMode:
+                print(f"Converted {wav_path} -> {mp3_path}")
     if iniMode:
         if not lsMode:
             print(bgm.name)
@@ -310,7 +331,6 @@ if dat.dat.tell() > 0:
     )
 
 # 经典无用代码
-fmt.close()
 dat.close()
 if iniMode:
     iniFile.close()

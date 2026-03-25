@@ -43,17 +43,16 @@ def main():
 
     for root, folders, files in os.walk(path):
         for file in files:
-            for file in files:
-                if (
-                    file in [".gitignore"]
-                    or "staff" in file
-                    or "vs" in file
-                    or "end" in file
-                    or "output" in file
-                ):
-                    continue
-                else:
-                    convertMsg(root, file, output_dir, music_name)
+            if (
+                file in [".gitignore"]
+                or "staff" in file
+                or "vs" in file
+                or "end" in file
+                or "output" in file
+            ):
+                continue
+            else:
+                convertMsg(root, file, output_dir, music_name)
 
 
 def convertMsg(root, file_name, output_dir, music_name):
