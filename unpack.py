@@ -145,6 +145,14 @@ def convert_encoding(script_dir: Path) -> None:
     run_command(cmd, cwd=script_dir)
 
 
+def process_dialogue(script_dir: Path, version: str) -> None:
+    """Process dialogue files."""
+    print("Processing dialogue files...")
+    transdialogue_script = script_dir / 'transDialogue.py'
+    cmd = [sys.executable, str(transdialogue_script), '--thver', version]
+    run_command(cmd, cwd=script_dir)
+
+
 def unpack_bgm(script_dir: Path, workspace: Path, game_dir: Path, bgm_dir: Path, version: str, is_trial: bool, mp3: bool = False, fade: float = 3.0) -> None:
     """Unpack BGM files and generate BgmForAll."""
     print("Unpacking BGM files...")
@@ -187,6 +195,7 @@ def main():
     parser.add_argument('--skip-ecl', action='store_true', help='Skip ECL unpacking')
     parser.add_argument('--skip-encoding', action='store_true', help='Skip encoding conversion')
     parser.add_argument('--skip-bgm', action='store_true', help='Skip BGM unpacking')
+    parser.add_argument('--skip-dialogue', action='store_true', help='Skip dialogue processing')
     parser.add_argument('--mp3', action='store_true', help='同时将 WAV 转为 MP3 (需要 ffmpeg)')
     parser.add_argument('--fade', type=float, default=3.0, metavar='', help='淡出时长（秒），默认3.0')
     parser.add_argument('--clean', action='store_true', help='Clean all output directories before unpacking')
@@ -253,6 +262,9 @@ def main():
 
     if not args.skip_encoding:
         convert_encoding(script_dir)
+
+    if not args.skip_dialogue:
+        process_dialogue(script_dir, version)
 
     if not args.skip_bgm:
         unpack_bgm(script_dir, workspace, game_dir, script_dir / 'bgm', version, is_trial, args.mp3, args.fade)

@@ -15,6 +15,10 @@ VERSION_TO_MUSIC = {
     "12": "星莲船",
     "11": "地灵殿",
     "10": "风神录",
+    "09": "花映塚",
+    "08": "永夜抄",
+    "07": "妖妖梦",
+    "06": "红魔乡",
 }
 
 
@@ -73,7 +77,7 @@ def convertMsg(root, file_name, output_dir, music_name):
     parsed_lines.append(f"BGM: {{{{{music_name}音乐名|1|{file_number * 2}}}}}")
 
     # 正则表达式匹配
-    dialogue_pattern = re.compile(r"17;(.+)")
+    dialogue_pattern = re.compile(r"(?:3|17);(.+)")
     bgm_pattern = re.compile(r"\b19\b")
     char_pattern = re.compile(r"^\s*(7|8;)")  # 匹配角色标识
     entry_pattern = re.compile(r"^entry\s+(\d+)")
