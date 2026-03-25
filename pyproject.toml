@@ -5,7 +5,7 @@ dependencies = [
     "numpy>=2.4.3",
 ]
 name = "thtk-Unpack_All_in_One"
-requires-python = ">= 3.14"
+requires-python = ">=3.10"
 version = "0.1.0"
 
 [project.scripts]

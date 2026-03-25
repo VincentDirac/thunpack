@@ -6,9 +6,52 @@
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# Pytest
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing
 .pytest_cache
+.tox/
+.coverage
+htmlcov/
 
 # pixi environments
 .pixi/*
 !.pixi/config.toml
+pixi.lock
+
+# IDE & OS
+.DS_Store
+*.swp
+*.swo
+*~
+.idea/
+
+# Logs
+*.log
+
+# Generated unpacking files (optional - uncomment if you don't want to track outputs)
+# anm/
+# bgm/
+# data/
+# ecl/
+# msg/
+# dialogue/
