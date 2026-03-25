@@ -9,7 +9,7 @@
 - **依赖包**：`chardet`、`numpy`（自动从 `pyproject.toml` 安装）
 
 ### 系统工具
-- **thtk**（必须）：东方正作解包工具集，可以加入 PATH 环境变量
+- **thtk**（必须）：东方正作解包工具集，可以加入 PATH 环境变量，此项目已经内置
   - 下载：https://github.com/thpatch/thtk 或 https://nightly.link/thpatch/thtk/workflows/build/master
   - 需要以下命令可用：`thdat`, `thanm`, `thmsg`, `thecl`
 - **FFmpeg**（可选，仅在使用 `--mp3` 时需要）：用于将 WAV 转换为 MP3，需加入 PATH
@@ -39,7 +39,9 @@ pixi run unpack D:\Touhou\th20 --mp3 --fade --clean
 
 将游戏所在文件夹拖动到 `一键解包.bat` 上，根据提示按 `回车键` 或输入 `y`/`n`。
 
-**注意**：文件夹名最好不要带有空格或特殊字符。
+### 注意
+
+游戏文件夹名最好不要带有空格或特殊字符。最好改为全英文+数字的形式以避免任何因编码而可能产生的问题。
 
 ### 清空解包文件
 
@@ -52,19 +54,25 @@ python -m thtk_unpack_all_in_one.cli --help
 ```
 
 常用参数：
-- `--source` / `-s`：游戏目录路径（可选，不指定时从 `thbgm.dat` 位置推断）
-- `--outdir` / `-o`：输出目录（默认为当前目录）
-- `--mp3`：转换 WAV 为 MP3
-- `--fade`：为音频添加 3 秒淡出
-- `--clean` / `--no-clean`：是否清理临时文件（默认清理）
-- `--skip-anm`, `--skip-bgm`, `--skip-msg`, `--skip-ecl`, `--skip-dialogue`：跳过特定解包步骤
+- `game_dir`：游戏目录路径（必要位置参数）
+- `--mp3`：同时将 WAV 转为 MP3（需要 FFmpeg）
+- `--fade <seconds>`：淡出时长，默认 3.0 秒
+- `--clean`：解包前清理输出目录
+- `--no-clean`：不清理输出目录（默认清理）
+- `--skip-dat`：跳过 DAT 解包
+- `--skip-anm`：跳过 ANM 解包
+- `--skip-msg`：跳过 MSG 解包
+- `--skip-ecl`：跳过 ECL 解包
+- `--skip-encoding`：跳过编码转换
+- `--skip-bgm`：跳过 BGM 解包
+- `--skip-dialogue`：跳过对话处理
 
 ## 支持的游戏
 
 - **已验证**：星莲船（th12）、鬼形兽（th17）、虹龙洞（th18）、兽王园（th19）、锦上京（th20）
 - **理论支持**：th06～th20（东方新作弹幕作）
 - **不支持**：旧作、游泳作、刚欲异闻等
-- **其他游戏**：可能存在 bug，欢迎反馈；若为 thtk 工具本身报错，请去 thtk 项目反馈
+- **其他说明**：可能存在 bug，欢迎反馈；若为 thtk 工具本身报错，请去 thtk 项目反馈
 
 ## 包含内容
 
