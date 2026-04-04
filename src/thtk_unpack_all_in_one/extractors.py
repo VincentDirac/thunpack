@@ -177,7 +177,7 @@ def main():
     fileMode = True if args.file else False
 
     print("THBGM-UNPacker v1.03.7")
-    print("Copyright (c) 2025 zjkwdy, vincent. All rights reserved.")
+    print("Copyright (c) 2026 zjkwdy, vincent. All rights reserved.")
     print()
     # 打开bgm.fmt,初始化
     fmt = thfmt(fmtName)
