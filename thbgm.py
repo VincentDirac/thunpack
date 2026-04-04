@@ -301,9 +301,12 @@ for bgm in fmt.bgmList:
                 raise FileNotFoundError("未找到ffmpeg，请安装并加入PATH后重试")
 
             wav_path = bgm.name
-            mp3_path = f"{Path(bgm.name).stem}.mp3"
+            mp3_dir = Path("mp3")
+            mp3_dir.mkdir(parents=True, exist_ok=True)
+            mp3_path = mp3_dir / f"{Path(bgm.name).stem}.mp3"
+
             subprocess.run(
-                ["ffmpeg", "-y", "-i", wav_path, "-codec:a", "libmp3lame", "-b:a", "320k", mp3_path],
+                ["ffmpeg", "-y", "-i", wav_path, "-codec:a", "libmp3lame", "-b:a", "320k", str(mp3_path)],
                 check=True,
                 capture_output=True,
                 text=True,
