@@ -314,13 +314,19 @@ fn choose_th06_archives(
         return (with_prefix(std::slice::from_ref(&scan.singles[0])), notes);
     }
 
-    // 无下划线标签包（PKGL）
+    // 无下划线标签包（PKGL）：TH06 原典/新典
     let preferred_key = if exe.starts_with("th06c") { "th06c" } else { "th06" };
     let other_key = if preferred_key == "th06" { "th06c" } else { "th06" };
-    if let Some(files) = scan.tagged.get(preferred_key).filter(|v| !v.is_empty()) {
-        return (with_prefix(files), notes);
-    }
-    if let Some(files) = scan.tagged.get(other_key).filter(|v| !v.is_empty()) {
+    let tagged = scan
+        .tagged
+        .get(preferred_key)
+        .filter(|v| !v.is_empty())
+        .or_else(|| scan.tagged.get(other_key).filter(|v| !v.is_empty()));
+    if let Some(files) = tagged {
+        notes.push(format!(
+            "检测到 PKGL 数据包（TH06 原典/新典，{} 个）：需要第三方工具 thdat-nc（github.com/Renko6626/thdat-nc）解包；也可改用 th06nc-extractor",
+            files.len()
+        ));
         return (with_prefix(files), notes);
     }
     (Vec::new(), notes)
@@ -460,6 +466,26 @@ mod tests {
             info.dat_files,
             vec!["data/th06CM.dat", "data/th06MD.dat", "data/th06TL.dat"]
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn detects_flat_handoff_directory_with_marker() {
+        let dir = temp_game(
+            "th06c-handoff",
+            &["th06c.exe", "th06_01.anm", "msg1.dat", "ecldata1.ecl"],
+        );
+        let info = detect_game(&dir);
+        assert!(info.ok, "{:?}", info.error);
+        assert!(info.loose);
+        assert!(info.dat_files.is_empty());
+        assert_eq!(info.exe_name, "th06c.exe");
+
+        let dir = temp_game("th06nc-handoff", &["th06nc.exe", "th06_01.anm", "msg1.dat"]);
+        let info = detect_game(&dir);
+        assert!(info.ok, "{:?}", info.error);
+        assert!(info.loose);
+        assert!(info.dat_files.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

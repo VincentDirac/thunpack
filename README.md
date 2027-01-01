@@ -4,7 +4,7 @@
 
 - **单文件可执行**：Rust 编写，内置 thtk，不依赖 Python / pixi / PowerShell。
 - **本地 Web 界面**：双击即用，自动打开浏览器；也可纯命令行调用。
-- **只读解包**：专注把游戏资源拆出来，不包含重打包功能；需要改写或回封资源请使用 thtk、thdat-nc 等工具。
+- **只读解包**：专注把游戏资源拆出来，不包含重打包功能；需要改写或回封资源请使用 thtk 等工具。
 - **输出集中管理**：默认输出到程序目录下的 `output/`，每次运行前只清空其中 6 个生成子目录，不碰其他文件。
 
 > 旧版 Python + pixi 脚本已归档；可用 git 标签 `backup/pre-rust-refactor` 查看，对应旧版 Release 仅作留档，不再维护。
@@ -66,7 +66,7 @@ thunpack.exe clean --out "D:\out\th20" --game-dir "D:\Touhou\th20"
 thunpack.exe config
 ```
 
-`unpack` 的步骤开关：`--no-clean`、`--no-dat`、`--no-anm`、`--no-msg`、`--no-ecl`、`--no-encoding`、`--no-bgm`、`--no-dialogue`。其他参数：`--fade <秒>`、`--loops <次数>`、`--bitrate <码率>`、`--tools-dir <目录>`、`--ffmpeg <路径>`。
+`unpack` 的步骤开关：`--no-clean`、`--no-dat`、`--no-anm`、`--no-msg`、`--no-ecl`、`--no-encoding`、`--no-bgm`、`--no-dialogue`。其他参数：`--fade <秒>`、`--loops <次数>`、`--bitrate <码率>`、`--tools-dir <目录>`、`--ffmpeg <路径>`、`--thdat-nc <路径>`。
 
 ### 从源码构建
 
@@ -89,7 +89,7 @@ copy 一键解包.bat dist\一键解包.bat
 | 步骤 | 做什么 | 产物（位于输出根目录下） |
 | --- | --- | --- |
 | 准备 | 校验输出目录并清空 6 个生成子目录 | `data/ anm/ msg/ ecl/ bgm/ dialogue/` |
-| DAT | `thdat -x` 解包 `thXX.dat` | `data/` 原始文件（TH06 支持多包/单包/PKGL；无数据包时才回退散装模式） |
+| DAT | `thdat -x` 解包 `thXX.dat` | `data/` 原始文件（TH06 支持多包/单包；PKGL 归档可选用 thdat-nc；无数据包时才回退散装模式） |
 | ANM | `thanm -x` 解包 `.anm` 为 PNG 等 | `anm/<类型>/…` 与 `anm/anm.txt` 列表汇总 |
 | MSG | `thmsg -d` 解包对话 / 符卡 / 结局文本 | `msg/` |
 | ECL | `thecl -d -rxj` 反编译弹幕脚本 | `ecl/` |
@@ -103,16 +103,25 @@ copy 一键解包.bat dist\一键解包.bat
 - **对话 wikitext（实验性）**：目前只做了基础解析，支持常见的自机/敌机对话、BGM 切换标记，并跳过 staff / vs / end / output 类文本；多种旧式或特殊文本格式尚未解析。
 - **编码**：用 `encoding_rs` 自动判断是否已是合法 UTF-8，不是则按 Shift-JIS 解码后写回，不再需要 chardet。
 - **thtk 来源**：优先使用配置里的工具目录 → 程序目录下的 `thtk/` → 可执行文件内置的 thtk（首次使用时释放到 `%LOCALAPPDATA%\thunpack\tools`）。`thtk/` 仅在构建时参与打包。
-- **TH06 数据包**：识别 `th06_*.DAT` / `th06c_*.DAT` 集合、同名单包（如 `th06.dat`），以及 `data/th06*.dat` 形式的 PKGL 归档。PBG3 归档用内置 `thdat` 逐个解包；PKGL 归档需要自备 `thdat-nc`（`thdat-nc.exe` / `thdat-nc-win.exe`，放在程序目录、thtk 工具目录或 `PATH` 中即可自动识别）。
+- **TH06 数据包**：识别 `th06_*.DAT` / `th06c_*.DAT` 集合、同名单包（如 `th06.dat`），以及 `data/th06*.dat` 形式的 PKGL 归档。标准 PBG3 归档用内置 `thdat` 逐个解包；PKGL 归档（原典 / 新典）可选用第三方工具 thdat-nc（详见下文「thdat-nc 是什么」）。
 - **安全校验**：拒绝把磁盘根目录、程序所在目录、游戏目录或其父目录作为输出目录；清空只影响输出根目录下的 6 个生成子目录。
 
 ## 支持作品
 
 - 支持 thtk 版本表中的东方正作弹幕作品（TH06～TH20，含 `thXXtr.exe` 体验版）；格斗作（如 th145、th155）不支持。
 - 已实测：TH06～TH13、TH15、TH17、TH18、TH19、TH20（含 TH20 体验版）。其余版本理论支持，未逐一实测。
-- TH06 会优先识别并解包 DAT 归档集合（`th06_*.DAT`、`th06c_*.DAT`）、单包（`th06.dat` 等）或 `data/th06*.dat` PKGL 归档；只有都没找到时才回退读取游戏目录中的散装文件。TH06 的 BGM 为独立 WAV，仍会跳过 BGM 抽取。
-- PKGL 归档（如红魔乡新典）需要 `thdat-nc` 作为 TH06 后端；缺少时 `dat` 步骤会明确报错并提示放置位置。容器解出的后续 ANM（DDS 贴图）等仍沿用 thtk 流程，未做专门适配。
+- TH06 会优先识别并解包标准 DAT 归档集合（`th06_*.DAT`、`th06c_*.DAT`）、单包（`th06.dat` 等）或 `data/th06*.dat` PKGL 归档；只有都没找到时才回退读取游戏目录中的散装文件。TH06 的 BGM 为独立 WAV，仍会跳过 BGM 抽取。
+- PKGL 归档（红魔乡原典 / 新典）可选使用第三方工具 `thdat-nc` 解包；缺少时会明确报错并提示来源与放置位置。容器解出的后续 ANM（DDS 贴图）等仍沿用 thtk 流程，未做专门适配；完整处理原典/新典建议使用 [th06nc-extractor](https://github.com/VincentDirac/th06nc-extractor)。
 - 个别文件解包失败会记为警告并继续流程，不会让整次运行失败；若 thtk 本身报错，请向 thtk 项目反馈。
+
+## 与 th06nc-extractor 的分工
+
+[th06nc-extractor](https://github.com/VincentDirac/th06nc-extractor) 负责红魔乡原典 / 新典的 PKGL 归档、DDS 贴图、私有 OPUS BGM、NC ECL 扩展解析与版本/目录对比；`thunpack` 负责标准 TH06 DAT（`th06_*.DAT` / `th06c_*.DAT` / 单包）以及 TH07–TH20 等其他正作的一键解包。两者可以这样配合：
+
+- 只处理标准正作素材：直接用 `thunpack`，不需要安装其他工具。
+- 处理红魔乡原典 / 新典：优先用 `th06nc-extractor`；如果只是想把 PKGL 也纳入 `thunpack` 的统一流程，可选配置 `thdat-nc`（见下文「thdat-nc 是什么」）。
+- 把原典 / 新典的解包结果交给 `thunpack` 做 ANM / MSG / ECL / 对话导出：将原始归档成员平铺到独立目录，并在目录里保留 `th06c.exe`（或 `th06nc.exe`）作为识别标记即可；`thunpack` 找不到 DAT 时会自动进入散装文件模式，直接复用现有下游步骤。
+- 两个项目识别错误目录时都会互相提示：`thunpack` 检测到 PKGL 会指向 `th06nc-extractor`，`th06nc-extractor` 检测到标准 TH06 DAT 会指向 `thunpack`。
 
 ## 配置
 
@@ -129,6 +138,7 @@ game_dir = "D:\\Touhou\\th20"   # 上次选择的游戏目录
 output_dir = ""                 # 留空 = 程序目录/output
 tools_dir = ""                  # 留空 = 程序目录/thtk 或内置 thtk
 ffmpeg_path = ""                # 留空 = 在 PATH 中查找 ffmpeg
+thdat_nc_path = ""              # 留空 = 自动查找；可选，TH06 原典/新典 PKGL 用
 
 [steps]
 dat = true
@@ -148,6 +158,18 @@ mp3_bitrate = "320k"
 
 recent_games = ["D:\\Touhou\\th20"]
 ```
+
+## thdat-nc 是什么？需要安装吗？
+
+`thdat-nc` 是 [Renko6626/thdat-nc](https://github.com/Renko6626/thdat-nc) 提供的第三方命令行工具，用于解包红魔乡原典 / 新典使用的 PKGL 数据包（`th06CM.dat` 等，Zstandard 压缩 + 异或加密）。它**不是 thunpack 自带的组件**，只有处理这类 PKGL 归档时才会用到：
+
+- 标准 TH06（`th06_*.DAT` / `th06c_*.DAT` 或单包）以及其他正作完全不需要它，不装也不影响使用。
+- 没有安装时，检测结果和报错会给出提示；普通游戏解包不会受影响。
+- 想启用 PKGL 解包，任选一种方式：
+  1. 下载 `thdat-nc` 后，把 `thdat-nc.exe` 放到 `thunpack.exe` 同目录或 thtk 工具目录；
+  2. 把 `thdat-nc.exe` 所在目录加入 `PATH`；
+  3. 在图形界面「高级设置 → thdat-nc.exe 路径」中选择它，或命令行传 `--thdat-nc "路径\thdat-nc.exe"`，或写进配置 `thdat_nc_path`。
+- 如果只想完整处理原典 / 新典（PKGL、DDS 贴图、BGM 解密、ECL 解析、版本对比），推荐使用 [th06nc-extractor](https://github.com/VincentDirac/th06nc-extractor)；thunpack 里的 thdat-nc 支持只是可选后端，方便统一解包流程。
 
 ## 没有 ffmpeg 怎么办？
 

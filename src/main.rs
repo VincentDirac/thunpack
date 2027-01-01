@@ -81,6 +81,9 @@ enum Cmd {
         /// 自定义 ffmpeg.exe 路径
         #[arg(long)]
         ffmpeg: Option<PathBuf>,
+        /// 自定义 thdat-nc.exe 路径（可选，TH06 原典/新典 PKGL 归档后端，来源 Renko6626/thdat-nc）
+        #[arg(long)]
+        thdat_nc: Option<PathBuf>,
         /// 将本次参数写回配置文件
         #[arg(long)]
         save_config: bool,
@@ -148,6 +151,7 @@ fn main() -> ExitCode {
             bitrate,
             tools_dir,
             ffmpeg,
+            thdat_nc,
             save_config,
         } => cmd_unpack(UnpackArgs {
             game_dir,
@@ -166,6 +170,7 @@ fn main() -> ExitCode {
             bitrate,
             tools_dir,
             ffmpeg,
+            thdat_nc,
             save_config,
         }),
         Cmd::Detect { game_dir } => {
@@ -243,6 +248,7 @@ struct UnpackArgs {
     bitrate: Option<String>,
     tools_dir: Option<PathBuf>,
     ffmpeg: Option<PathBuf>,
+    thdat_nc: Option<PathBuf>,
     save_config: bool,
 }
 
@@ -298,6 +304,9 @@ fn cmd_unpack(args: UnpackArgs) -> ExitCode {
     if let Some(f) = args.ffmpeg {
         cfg.ffmpeg_path = f.display().to_string();
     }
+    if let Some(p) = args.thdat_nc {
+        cfg.thdat_nc_path = p.display().to_string();
+    }
     cfg.normalize();
 
     let info = game::detect_game(&game_dir);
@@ -305,7 +314,7 @@ fn cmd_unpack(args: UnpackArgs) -> ExitCode {
         eprintln!("错误：{}", info.error.unwrap_or_else(|| "游戏目录无效".to_string()));
         return ExitCode::FAILURE;
     }
-    let tools = match tools::resolve_tools(&cfg.tools_dir, &dir) {
+    let tools = match tools::resolve_tools(&cfg.tools_dir, &cfg.thdat_nc_path, &dir) {
         Ok(t) => t,
         Err(e) => {
             eprintln!("错误：{e}");

@@ -67,6 +67,8 @@ pub struct Config {
     pub tools_dir: String,
     /// 自定义 ffmpeg.exe 路径；留空则在 PATH 中查找。
     pub ffmpeg_path: String,
+    /// 自定义 thdat-nc.exe 路径（可选，TH06 原典/新典 PKGL 归档后端）；留空则自动查找。
+    pub thdat_nc_path: String,
     pub steps: Steps,
     pub bgm: BgmOptions,
     /// 最近使用过的游戏目录。
@@ -80,6 +82,7 @@ impl Default for Config {
             output_dir: String::new(),
             tools_dir: String::new(),
             ffmpeg_path: String::new(),
+            thdat_nc_path: String::new(),
             steps: Steps::default(),
             bgm: BgmOptions::default(),
             recent_games: Vec::new(),
@@ -111,6 +114,7 @@ impl Config {
         self.output_dir = clean_path_text(&self.output_dir);
         self.tools_dir = clean_path_text(&self.tools_dir);
         self.ffmpeg_path = clean_path_text(&self.ffmpeg_path);
+        self.thdat_nc_path = clean_path_text(&self.thdat_nc_path);
         self.bgm.loops = self.bgm.loops.clamp(1, 10);
         if !self.bgm.fade.is_finite() {
             self.bgm.fade = 3.0;

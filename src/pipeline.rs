@@ -303,10 +303,10 @@ impl<'a> Runner<'a> {
             if magic.as_deref() == Some(b"PKGL") {
                 let Some(nc) = self.tools.thdat_nc() else {
                     return Err(StepAbort::Fatal(format!(
-                        "{rel} 是 PKGL 归档，需要 thdat-nc 作为 TH06 后端；请把 thdat-nc.exe 放到 thunpack.exe 同目录、thtk 工具目录或 PATH 中"
+                        "{rel} 是 TH06 原典/新典的 PKGL 归档，需要 thdat-nc 作为后端。thdat-nc 是 Renko6626 的第三方工具（https://github.com/Renko6626/thdat-nc），请把 thdat-nc.exe 放到 thunpack.exe 同目录、thtk 工具目录或 PATH 中，或在「高级设置」中指定路径；也可以改用 th06nc-extractor 解包原典/新典"
                     )));
                 };
-                self.log(Level::Info, format!("解包 {rel}（PKGL，使用 thdat-nc）"));
+                self.log(Level::Info, format!("解包 {rel}（PKGL，使用 thdat-nc：Renko6626/thdat-nc）"));
                 let args = vec![
                     os("-x"),
                     os("-C"),

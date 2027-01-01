@@ -96,6 +96,7 @@ details.advanced summary:hover{color:var(--accent)}
 .adv-grid{display:grid;gap:10px;margin-top:10px}
 .adv-grid .row{display:flex;gap:8px}
 .adv-grid label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
+.adv-grid label a{color:var(--accent);text-decoration:underline}
 .run-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .run-actions .hint{margin-left:0}
 .progress-wrap{margin-top:14px}
@@ -204,7 +205,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
       </div>
     </div>
     <details class="advanced">
-      <summary>高级设置（自定义 thtk / ffmpeg 路径）</summary>
+      <summary>高级设置（自定义 thtk / ffmpeg / thdat-nc 路径）</summary>
       <div class="adv-grid">
         <div>
           <label>thtk 工具目录（留空使用程序目录 thtk/ 或内置 thtk）</label>
@@ -213,6 +214,10 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
         <div>
           <label>ffmpeg.exe 路径（留空自动在 PATH 中查找）</label>
           <div class="pathrow"><input type="text" id="ffmpegPath" placeholder="留空即可"><button id="btnBrowseFfmpeg">浏览…</button></div>
+        </div>
+        <div>
+          <label>thdat-nc.exe 路径（可选，仅 TH06 原典/新典的 PKGL 数据包需要；来源：<a href="https://github.com/Renko6626/thdat-nc" target="_blank" rel="noopener">Renko6626/thdat-nc</a>，也可改用 th06nc-extractor）</label>
+          <div class="pathrow"><input type="text" id="thdatNcPath" placeholder="留空自动在程序目录 / PATH 中查找"><button id="btnBrowseThdatNc">浏览…</button></div>
         </div>
       </div>
     </details>
@@ -294,6 +299,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     br.value = cfg.bgm.mp3_bitrate;
     $('#toolsDir').value = cfg.tools_dir || '';
     $('#ffmpegPath').value = cfg.ffmpeg_path || '';
+    $('#thdatNcPath').value = cfg.thdat_nc_path || '';
     updateDisabled(); renderRecent();
   }
   function syncForm(){
@@ -307,6 +313,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     cfg.bgm.mp3_bitrate = $('#bgmBitrate').value || '320k';
     cfg.tools_dir = $('#toolsDir').value.trim();
     cfg.ffmpeg_path = $('#ffmpegPath').value.trim();
+    cfg.thdat_nc_path = $('#thdatNcPath').value.trim();
   }
   function updateDisabled(){
     const bgmOn = $('#options input[data-step="bgm"]').checked;
@@ -458,7 +465,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     if (st.tools && st.tools.ok) {
       el.className = 'badge ok';
       el.textContent = `thtk 就绪 · ${st.tools.source || ''}`;
-      el.title = `ffmpeg：${st.ffmpeg || '未找到（仅 MP3 转换需要）'}\nthdat-nc：${st.thdat_nc || '未找到（仅 PKGL 数据包需要）'}`;
+      el.title = `ffmpeg：${st.ffmpeg || '未找到（仅 MP3 转换需要）'}\nthdat-nc：${st.thdat_nc || '未找到（仅 TH06 原典/新典的 PKGL 归档需要；来源 github.com/Renko6626/thdat-nc）'}`;
     } else {
       el.className = 'badge err';
       el.textContent = 'thtk 不可用';
@@ -577,6 +584,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     $('#outputDir').addEventListener('change', () => { syncForm(); scheduleSave(); updateRunHint(); });
     $('#toolsDir').addEventListener('change', () => { syncForm(); scheduleSave(); setTimeout(pollOnce, 250); });
     $('#ffmpegPath').addEventListener('change', () => { syncForm(); scheduleSave(); setTimeout(pollOnce, 250); });
+    $('#thdatNcPath').addEventListener('change', () => { syncForm(); scheduleSave(); setTimeout(pollOnce, 250); });
     $$('#options input[data-step]').forEach(cb => cb.addEventListener('change', () => { syncForm(); updateDisabled(); scheduleSave(); }));
     $('#bgmLoops').addEventListener('change', () => { syncForm(); scheduleSave(); });
     $('#bgmFade').addEventListener('change', () => { syncForm(); scheduleSave(); });
@@ -588,6 +596,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     $('#btnOpenOut').addEventListener('click', () => api('/api/open', { path: $('#outputDir').value.trim() }));
     $('#btnBrowseTools').addEventListener('click', async () => { const p = await pick('folder', '选择包含 thanm.exe 的 thtk 目录', '#toolsDir'); if (p) { cfg.tools_dir = p; scheduleSave(); setTimeout(pollOnce, 250); } });
     $('#btnBrowseFfmpeg').addEventListener('click', async () => { const p = await pick('file', '选择 ffmpeg.exe', '#ffmpegPath'); if (p) { cfg.ffmpeg_path = p; scheduleSave(); setTimeout(pollOnce, 250); } });
+    $('#btnBrowseThdatNc').addEventListener('click', async () => { const p = await pick('file', '选择 thdat-nc.exe（Renko6626/thdat-nc）', '#thdatNcPath'); if (p) { cfg.thdat_nc_path = p; scheduleSave(); setTimeout(pollOnce, 250); } });
 
     $('#recentRow').addEventListener('click', async (ev) => {
       const btn = ev.target.closest('[data-recent]'); if (!btn) return;

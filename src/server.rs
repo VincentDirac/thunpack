@@ -125,7 +125,7 @@ fn start_job(state: Arc<AppState>) -> Result<(), String> {
     if !info.ok {
         return Err(info.error.unwrap_or_else(|| "游戏目录无效".to_string()));
     }
-    let tools = tools::resolve_tools(&cfg.tools_dir, &state.exe_dir)?;
+    let tools = tools::resolve_tools(&cfg.tools_dir, &cfg.thdat_nc_path, &state.exe_dir)?;
     {
         let mut job = state.job.lock().map_err(|_| "任务状态异常".to_string())?;
         if job.running {
@@ -204,7 +204,7 @@ fn read_json_body(req: &mut Request) -> Value {
 fn state_json(state: &AppState) -> Value {
     let cfg = state.cfg.lock().map(|c| c.clone()).unwrap_or_default();
     let job = state.job.lock().map(|j| j.clone()).unwrap_or_default();
-    let (tools_ok, tools_source, tools_error, thdat_nc) = match tools::resolve_tools(&cfg.tools_dir, &state.exe_dir) {
+    let (tools_ok, tools_source, tools_error, thdat_nc) = match tools::resolve_tools(&cfg.tools_dir, &cfg.thdat_nc_path, &state.exe_dir) {
         Ok(t) => (true, Some(t.source), None, t.thdat_nc),
         Err(e) => (false, None, Some(e), None),
     };

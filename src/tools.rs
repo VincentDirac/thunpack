@@ -12,7 +12,7 @@ pub struct Tools {
     pub thanm: String,
     pub thmsg: String,
     pub thecl: String,
-    /// 可选的 thdat-nc（解 PKGL 格式的 TH06 新典/原典归档）
+    /// 可选的第三方 thdat-nc（Renko6626/thdat-nc，解 TH06 原典/新典的 PKGL 归档）
     pub thdat_nc: Option<String>,
     /// "内置 thtk" 或自定义目录
     pub source: String,
@@ -30,7 +30,7 @@ impl Tools {
 /// 1. 配置里的工具目录
 /// 2. 程序目录下的 thtk/（源码仓库布局）
 /// 3. 内置于可执行文件的 thtk（释放到本地缓存目录）
-pub fn resolve_tools(tools_dir: &str, exe_dir: &Path) -> Result<Tools, String> {
+pub fn resolve_tools(tools_dir: &str, thdat_nc_path: &str, exe_dir: &Path) -> Result<Tools, String> {
     let configured = tools_dir.trim();
     let mut tools = if !configured.is_empty() {
         let dir = PathBuf::from(configured);
@@ -43,17 +43,26 @@ pub fn resolve_tools(tools_dir: &str, exe_dir: &Path) -> Result<Tools, String> {
             extract_embedded_tools()?
         }
     };
-    let mut search_dirs = vec![exe_dir.to_path_buf(), exe_dir.join("thtk")];
-    if let Some(parent) = Path::new(&tools.thdat).parent() {
-        search_dirs.push(parent.to_path_buf());
+    let configured_nc = thdat_nc_path.trim();
+    if !configured_nc.is_empty() {
+        let p = PathBuf::from(configured_nc);
+        if p.is_file() {
+            tools.thdat_nc = Some(p.display().to_string());
+        }
     }
-    if let Some(nc) = find_thdat_nc(&search_dirs) {
-        tools.thdat_nc = Some(nc.display().to_string());
+    if tools.thdat_nc.is_none() {
+        let mut search_dirs = vec![exe_dir.to_path_buf(), exe_dir.join("thtk")];
+        if let Some(parent) = Path::new(&tools.thdat).parent() {
+            search_dirs.push(parent.to_path_buf());
+        }
+        if let Some(nc) = find_thdat_nc(&search_dirs) {
+            tools.thdat_nc = Some(nc.display().to_string());
+        }
     }
     Ok(tools)
 }
 
-/// 查找可选的 thdat-nc：程序目录、thtk 工具目录、PATH。
+/// 自动查找可选的 thdat-nc（Renko6626/thdat-nc）：程序目录、thtk 工具目录、PATH。
 fn find_thdat_nc(dirs: &[PathBuf]) -> Option<PathBuf> {
     let names = [
         "thdat-nc.exe",
