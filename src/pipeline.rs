@@ -146,6 +146,14 @@ fn top_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
+fn read_magic(path: &Path) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut buf = [0u8; 4];
+    file.read_exact(&mut buf).ok()?;
+    Some(buf.to_vec())
+}
+
 fn collect_text_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
@@ -278,24 +286,68 @@ impl<'a> Runner<'a> {
         if !self.cfg.steps.dat {
             return Ok((StepStatus::Skip, "已在配置中关闭".to_string()));
         }
-        let Some(dat_name) = self.game.dat_file.clone() else {
+        let dat_files = self.game.dat_files.clone();
+        if dat_files.is_empty() {
             return Ok((StepStatus::Skip, "未找到数据包，将直接读取游戏目录中的散装文件".to_string()));
-        };
-        let dat = PathBuf::from(&self.game.game_dir).join(&dat_name);
+        }
+        let game_dir = PathBuf::from(&self.game.game_dir);
         let workspace = self.layout().workspace.clone();
-        let args = vec![
-            os("-x"),
-            os(self.game.version_arg.as_str()),
-            os(&dat),
-            os("-C"),
-            os(&workspace),
-        ];
-        let out = run_tool(self.tools.thdat(), &args, None).map_err(StepAbort::Fatal)?;
-        if !out.ok {
-            return Err(StepAbort::Fatal(format!("解包 {dat_name} 失败：{}", tool_failure(self.tools.thdat(), &out))));
+        let total = dat_files.len();
+        let mut pkgl_count = 0usize;
+        for (i, rel) in dat_files.iter().enumerate() {
+            if self.cancelled() {
+                return Err(StepAbort::Cancelled);
+            }
+            let archive = game_dir.join(rel);
+            let magic = read_magic(&archive);
+            if magic.as_deref() == Some(b"PKGL") {
+                let Some(nc) = self.tools.thdat_nc() else {
+                    return Err(StepAbort::Fatal(format!(
+                        "{rel} 是 PKGL 归档，需要 thdat-nc 作为 TH06 后端；请把 thdat-nc.exe 放到 thunpack.exe 同目录、thtk 工具目录或 PATH 中"
+                    )));
+                };
+                self.log(Level::Info, format!("解包 {rel}（PKGL，使用 thdat-nc）"));
+                let args = vec![
+                    os("-x"),
+                    os("-C"),
+                    os(&workspace),
+                    os(&archive),
+                ];
+                let out = run_tool(nc, &args, None).map_err(StepAbort::Fatal)?;
+                if !out.ok {
+                    return Err(StepAbort::Fatal(format!("解包 {rel} 失败：{}", tool_failure(nc, &out))));
+                }
+                pkgl_count += 1;
+            } else {
+                self.log(Level::Info, format!("解包 {rel}"));
+                let args = vec![
+                    os("-x"),
+                    os(self.game.version_arg.as_str()),
+                    os(&archive),
+                    os("-C"),
+                    os(&workspace),
+                ];
+                let out = run_tool(self.tools.thdat(), &args, None).map_err(StepAbort::Fatal)?;
+                if !out.ok {
+                    return Err(StepAbort::Fatal(format!(
+                        "解包 {rel} 失败：{}",
+                        tool_failure(self.tools.thdat(), &out)
+                    )));
+                }
+            }
+            self.progress("dat", i + 1, total);
         }
         let count = top_files(&workspace).len();
-        Ok((StepStatus::Done, format!("已解压 {dat_name}（{count} 个文件 → data/）")))
+        let subject = if total == 1 {
+            dat_files[0].clone()
+        } else {
+            format!("{total} 个数据包")
+        };
+        let mut detail = format!("已解压 {subject}（{count} 个文件 → data/）");
+        if pkgl_count > 0 {
+            detail.push_str(&format!("，其中 {pkgl_count} 个 PKGL 由 thdat-nc 解包"));
+        }
+        Ok((StepStatus::Done, detail))
     }
 
     fn step_anm(&mut self) -> Result<(StepStatus, String), StepAbort> {
@@ -661,7 +713,7 @@ pub fn run_with(req: RunRequest, emit: &mut dyn FnMut(Event)) -> RunReport {
         ),
     );
     if runner.game.loose {
-        runner.log(Level::Info, "未找到 thXX.dat：将直接读取游戏目录中的散装 anm / msg / ecl 文件");
+        runner.log(Level::Info, "未找到数据包：将直接读取游戏目录中的散装 anm / msg / ecl 文件");
     }
 
     runner.step_start("prepare");

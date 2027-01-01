@@ -204,9 +204,9 @@ fn read_json_body(req: &mut Request) -> Value {
 fn state_json(state: &AppState) -> Value {
     let cfg = state.cfg.lock().map(|c| c.clone()).unwrap_or_default();
     let job = state.job.lock().map(|j| j.clone()).unwrap_or_default();
-    let (tools_ok, tools_source, tools_error) = match tools::resolve_tools(&cfg.tools_dir, &state.exe_dir) {
-        Ok(t) => (true, Some(t.source), None),
-        Err(e) => (false, None, Some(e)),
+    let (tools_ok, tools_source, tools_error, thdat_nc) = match tools::resolve_tools(&cfg.tools_dir, &state.exe_dir) {
+        Ok(t) => (true, Some(t.source), None, t.thdat_nc),
+        Err(e) => (false, None, Some(e), None),
     };
     let ffmpeg = tools::resolve_ffmpeg(&cfg.ffmpeg_path, &state.exe_dir).map(|p| p.display().to_string());
     json!({
@@ -216,6 +216,7 @@ fn state_json(state: &AppState) -> Value {
         "version": env!("CARGO_PKG_VERSION"),
         "tools": { "ok": tools_ok, "source": tools_source, "error": tools_error },
         "ffmpeg": ffmpeg,
+        "thdat_nc": thdat_nc,
         "job": job,
     })
 }

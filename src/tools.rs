@@ -12,6 +12,8 @@ pub struct Tools {
     pub thanm: String,
     pub thmsg: String,
     pub thecl: String,
+    /// 可选的 thdat-nc（解 PKGL 格式的 TH06 新典/原典归档）
+    pub thdat_nc: Option<String>,
     /// "内置 thtk" 或自定义目录
     pub source: String,
 }
@@ -21,6 +23,7 @@ impl Tools {
     pub fn thanm(&self) -> &Path { Path::new(&self.thanm) }
     pub fn thmsg(&self) -> &Path { Path::new(&self.thmsg) }
     pub fn thecl(&self) -> &Path { Path::new(&self.thecl) }
+    pub fn thdat_nc(&self) -> Option<&Path> { self.thdat_nc.as_deref().map(Path::new) }
 }
 
 /// 解析 thtk 工具：
@@ -29,15 +32,55 @@ impl Tools {
 /// 3. 内置于可执行文件的 thtk（释放到本地缓存目录）
 pub fn resolve_tools(tools_dir: &str, exe_dir: &Path) -> Result<Tools, String> {
     let configured = tools_dir.trim();
-    if !configured.is_empty() {
+    let mut tools = if !configured.is_empty() {
         let dir = PathBuf::from(configured);
-        return tools_from_dir(&dir, &format!("自定义目录 {}", dir.display()));
+        tools_from_dir(&dir, &format!("自定义目录 {}", dir.display()))?
+    } else {
+        let repo_dir = exe_dir.join("thtk");
+        if repo_dir.join("thanm.exe").is_file() && repo_dir.join("thdat.exe").is_file() {
+            tools_from_dir(&repo_dir, &format!("程序目录 {}", repo_dir.display()))?
+        } else {
+            extract_embedded_tools()?
+        }
+    };
+    let mut search_dirs = vec![exe_dir.to_path_buf(), exe_dir.join("thtk")];
+    if let Some(parent) = Path::new(&tools.thdat).parent() {
+        search_dirs.push(parent.to_path_buf());
     }
-    let repo_dir = exe_dir.join("thtk");
-    if repo_dir.join("thanm.exe").is_file() && repo_dir.join("thdat.exe").is_file() {
-        return tools_from_dir(&repo_dir, &format!("程序目录 {}", repo_dir.display()));
+    if let Some(nc) = find_thdat_nc(&search_dirs) {
+        tools.thdat_nc = Some(nc.display().to_string());
     }
-    extract_embedded_tools()
+    Ok(tools)
+}
+
+/// 查找可选的 thdat-nc：程序目录、thtk 工具目录、PATH。
+fn find_thdat_nc(dirs: &[PathBuf]) -> Option<PathBuf> {
+    let names = [
+        "thdat-nc.exe",
+        "thdat-nc-win.exe",
+        "thdat-pkgl.exe",
+        "thdat-nc",
+        "thdat-nc-win",
+        "thdat-pkgl",
+    ];
+    for dir in dirs {
+        for name in names {
+            let cand = dir.join(name);
+            if cand.is_file() {
+                return Some(cand);
+            }
+        }
+    }
+    let path_var = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&path_var) {
+        for name in names {
+            let cand = dir.join(name);
+            if cand.is_file() {
+                return Some(cand);
+            }
+        }
+    }
+    None
 }
 
 fn find_tool(dir: &Path, name: &str) -> Option<PathBuf> {
@@ -75,6 +118,7 @@ fn tools_from_dir(dir: &Path, source: &str) -> Result<Tools, String> {
         thanm: thanm.display().to_string(),
         thmsg: thmsg.display().to_string(),
         thecl: thecl.display().to_string(),
+        thdat_nc: None,
         source: source.to_string(),
     })
 }
@@ -138,4 +182,21 @@ pub fn resolve_ffmpeg(configured: &str, exe_dir: &Path) -> Option<PathBuf> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_thdat_nc_variants_in_search_dirs() {
+        let dir = std::env::temp_dir().join(format!("thunpack-tools-nc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(find_thdat_nc(&[dir.clone()]).is_none());
+        let exe = dir.join("thdat-nc-win.exe");
+        std::fs::write(&exe, b"").unwrap();
+        assert_eq!(find_thdat_nc(&[dir.clone()]), Some(exe));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

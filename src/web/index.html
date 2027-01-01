@@ -341,9 +341,12 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     if (detected.ok) {
       box.className = 'detect show ok';
       const notes = (detected.notes || []).map(n => `<div class="dsub">· ${esc(n)}</div>`).join('');
-      const dat = detected.dat_file ? `数据包 ${esc(detected.dat_file)} ✓` : '散装文件模式';
+      const dats = detected.dat_files || [];
+      const dat = dats.length === 0 ? '散装文件模式'
+        : (dats.length === 1 ? `数据包 ${esc(dats[0])} ✓` : `数据包集合 ${dats.length} 个 ✓`);
+      const datTitle = dats.length > 1 ? ` title="${esc(dats.join('、'))}"` : '';
       const bgm = detected.has_bgm ? 'BGM 数据 ✓' : 'BGM 数据缺失';
-      box.innerHTML = `<div class="dtitle">${esc(detected.display_name)}</div><div class="dsub">${esc(detected.exe_name)} · ${dat} · ${bgm}</div>${notes}`;
+      box.innerHTML = `<div class="dtitle">${esc(detected.display_name)}</div><div class="dsub"${datTitle}>${esc(detected.exe_name)} · ${dat} · ${bgm}</div>${notes}`;
     } else {
       box.className = 'detect show err';
       box.innerHTML = `<div class="dtitle">未识别到可解包的游戏</div><div class="dsub">${esc(detected.error || '请检查目录')}</div>`;
@@ -455,7 +458,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     if (st.tools && st.tools.ok) {
       el.className = 'badge ok';
       el.textContent = `thtk 就绪 · ${st.tools.source || ''}`;
-      el.title = `ffmpeg：${st.ffmpeg || '未找到（仅 MP3 转换需要）'}`;
+      el.title = `ffmpeg：${st.ffmpeg || '未找到（仅 MP3 转换需要）'}\nthdat-nc：${st.thdat_nc || '未找到（仅 PKGL 数据包需要）'}`;
     } else {
       el.className = 'badge err';
       el.textContent = 'thtk 不可用';
