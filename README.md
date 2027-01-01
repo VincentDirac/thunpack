@@ -1,6 +1,6 @@
 # 东方素材提取器（thwiki-extract）
 
-面向东方 Project 正作弹幕作品（TH06–TH20）的「一键解包」工具：选好游戏目录，一次得到图片、文本、脚本、BGM 与对话 wikitext，适合素材整理、文本查阅、wiki 编辑等用途。
+面向东方 Project 正作弹幕作品（TH06–TH20）的「一键解包」工具：选好游戏目录，一次得到图片、文本、脚本、BGM 等素材，适合素材整理、文本查阅、wiki 编辑等用途（另附实验性的对话 wikitext 导出）。
 
 - **单文件可执行**：Rust 编写，内置 thtk，不依赖 Python / pixi / PowerShell。
 - **本地 Web 界面**：双击即用，自动打开浏览器；也可纯命令行调用。
@@ -89,12 +89,12 @@ copy 一键解包.bat dist\一键解包.bat
 | ECL | `thecl -d -rxj` 反编译弹幕脚本 | `ecl/` |
 | 编码 | 把 `data/`、`msg/` 下文本类输出从 Shift-JIS 转为 UTF-8 | 原地覆盖 |
 | BGM | 解析 `thbgm.fmt`，从 `thbgm.dat` 切出 WAV 并生成曲目表 | `bgm/*.wav`、`BgmForAll.ini`、`BgmForAll+.ini`、`BgmList.txt`；`--mp3` 时另生成 `bgm/mp3/` |
-| 对话 | 从 `msg/*.txt` 提取对话，生成 wikitext 格式文本（可用于 THBWiki 等 wiki） | `dialogue/*.txt` |
+| 对话（实验性） | 从 `msg/*.txt` 提取基础对话，生成简单 wikitext | `dialogue/*.txt` |
 
 细节：
 
 - **BGM**：`loops = 2` 表示原曲 + 一遍循环后接淡出；`fade` 为淡出秒数（0～30，默认 3）；`BgmForAll.ini` 的 `PATH` 指向原游戏的 `thbgm.dat`，不会复制整个数据包。曲名从 `musiccmt.txt` 解析并写入 `BgmForAll+.ini` 与 `BgmList.txt`。
-- **对话 wikitext**：自动跳过 staff / vs / end / output 类文本，按自机与敌机标记分段，并标注 BGM 切换与曲名。
+- **对话 wikitext（实验性）**：目前只做了基础解析，支持常见的自机/敌机对话、BGM 切换标记，并跳过 staff / vs / end / output 类文本；多种旧式或特殊文本格式尚未解析。
 - **编码**：用 `encoding_rs` 自动判断是否已是合法 UTF-8，不是则按 Shift-JIS 解码后写回，不再需要 chardet。
 - **thtk 来源**：优先使用配置里的工具目录 → 程序目录下的 `thtk/` → 可执行文件内置的 thtk（首次使用时释放到 `%LOCALAPPDATA%\thwiki-extract\tools`）。`thtk/` 仅在构建时参与打包。
 - **安全校验**：拒绝把磁盘根目录、程序所在目录、游戏目录或其父目录作为输出目录；清空只影响输出根目录下的 6 个生成子目录。
@@ -155,7 +155,7 @@ recent_games = ["D:\\Touhou\\th20"]
 ## 已知限制
 
 - **libjpeg-turbo 未整合**：随仓库内置的 thtk 尚未链接 libjpeg-turbo，个别使用 JPEG 纹理的作品在 ANM 解包时可能报错；当前按警告处理，其余步骤照常进行。实测 TH19 的 124 个 ANM 均正常解出。
-- 对话 wikitext 为模板化产物，角色名、译名等如需用于 wiki 仍需人工校对。
+- 对话 wikitext 仅为实验性基础实现，多种文本格式未解析完整，角色名、译名等仍需人工校对。
 - 仅支持 Windows（依赖 thtk 的 Windows 可执行文件与系统目录打开逻辑）。
 - 不支持重打包（回封 DAT/ANM 等）；本工具只做资源提取。
 
