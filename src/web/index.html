@@ -89,6 +89,7 @@ button.link{background:none;border:none;color:var(--accent);padding:0;font-size:
 .field.wide input{width:140px;flex-direction:row}
 .inline-check{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text);padding-bottom:6px;cursor:pointer}
 .inline-check input{accent-color:var(--accent);width:16px;height:16px}
+.mp3-hint{flex-basis:100%;font-size:12px;line-height:1.5;color:var(--warn);background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 35%,var(--border));padding:6px 10px;border-radius:8px}
 details.advanced{margin-top:12px;border-top:1px dashed var(--border);padding-top:10px}
 details.advanced summary{cursor:pointer;color:var(--muted);font-size:13px;user-select:none}
 details.advanced summary:hover{color:var(--accent)}
@@ -197,6 +198,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
       <div class="field"><span>循环次数（含首尾）</span><input type="number" id="bgmLoops" min="1" max="10" step="1"></div>
       <div class="field"><span>淡出时长（秒）</span><input type="number" id="bgmFade" min="0" max="30" step="0.5"></div>
       <label class="inline-check"><input type="checkbox" id="bgmMp3"><span>同时转 MP3（需要 ffmpeg）</span></label>
+      <div class="mp3-hint" id="mp3Hint" hidden></div>
       <div class="field"><span>MP3 码率</span>
         <select id="bgmBitrate"><option value="320k">320k</option><option value="256k">256k</option><option value="192k">192k</option><option value="128k">128k</option></select>
       </div>
@@ -312,6 +314,20 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
     const mp3On = $('#bgmMp3').checked;
     $('#bgmBitrate').disabled = !mp3On;
     $('#bgmLoops').disabled = !bgmOn; $('#bgmFade').disabled = !bgmOn; $('#bgmMp3').disabled = !bgmOn;
+    renderMp3Hint();
+  }
+  function renderMp3Hint(){
+    const hint = $('#mp3Hint');
+    const bgmOn = $('#options input[data-step="bgm"]').checked;
+    const mp3On = $('#bgmMp3').checked;
+    const hasFfmpeg = !!(app && app.ffmpeg);
+    if (bgmOn && mp3On && !hasFfmpeg) {
+      hint.hidden = false;
+      hint.textContent = '未找到 ffmpeg：仍会生成 WAV 与曲目表，只跳过 MP3。把 ffmpeg.exe 放到程序目录，或在「高级设置」中指定路径即可启用。';
+    } else {
+      hint.hidden = true;
+      hint.textContent = '';
+    }
   }
 
   function renderRecent(){
@@ -446,6 +462,7 @@ footer code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
       el.title = (st.tools && st.tools.error) || '';
     }
     $('#cfgPath').textContent = st.config_path || '';
+    renderMp3Hint();
   }
 
   function renderJob(job){

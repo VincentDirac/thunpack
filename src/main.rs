@@ -12,7 +12,8 @@ mod util;
 use clap::{Parser, Subcommand};
 use config::Config;
 use event::{Event, Level, RunReport, StepStatus, STEP_DEFS};
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
 
@@ -106,8 +107,22 @@ fn exe_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// 把游戏文件夹直接拖到 exe 上时，等价于执行 `thwiki-extract unpack <文件夹>`。
+fn normalize_drag_drop_args(mut args: Vec<OsString>, is_dir: &dyn Fn(&Path) -> bool) -> Vec<OsString> {
+    if args.len() == 2 {
+        let raw = args[1].to_string_lossy();
+        let known = ["gui", "unpack", "detect", "clean", "config", "help"];
+        let is_subcommand = known.iter().any(|k| raw.eq_ignore_ascii_case(k));
+        if !raw.starts_with('-') && !is_subcommand && is_dir(Path::new(&args[1])) {
+            args.insert(1, OsString::from("unpack"));
+        }
+    }
+    args
+}
+
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let args = normalize_drag_drop_args(std::env::args_os().collect(), &|p| p.is_dir());
+    let cli = Cli::parse_from(args);
     match cli.command.unwrap_or(Cmd::Gui { no_open: false, port: None }) {
         Cmd::Gui { no_open, port } => match server::run_gui(no_open, port) {
             Ok(()) => ExitCode::SUCCESS,
@@ -384,5 +399,32 @@ fn print_report(r: &RunReport) {
     }
     if !r.output_dir.is_empty() {
         println!("输出：{}", r.output_dir);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn os(list: &[&str]) -> Vec<OsString> {
+        list.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn drag_dropped_folder_becomes_unpack() {
+        let args = normalize_drag_drop_args(os(&["thwiki-extract.exe", r"D:\Touhou\th20"]), &|_| true);
+        assert_eq!(args, os(&["thwiki-extract.exe", "unpack", r"D:\Touhou\th20"]));
+    }
+
+    #[test]
+    fn drag_drop_ignores_flags_subcommands_and_files() {
+        let flags = normalize_drag_drop_args(os(&["thwiki-extract.exe", "--help"]), &|_| true);
+        assert_eq!(flags, os(&["thwiki-extract.exe", "--help"]));
+
+        let detect = normalize_drag_drop_args(os(&["thwiki-extract.exe", "detect"]), &|_| true);
+        assert_eq!(detect, os(&["thwiki-extract.exe", "detect"]));
+
+        let file = normalize_drag_drop_args(os(&["thwiki-extract.exe", r"D:\a.txt"]), &|_| false);
+        assert_eq!(file, os(&["thwiki-extract.exe", r"D:\a.txt"]));
     }
 }

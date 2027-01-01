@@ -10,6 +10,12 @@
 
 ## 快速开始
 
+### 拖拽一键解包（最省事）
+
+- 把游戏文件夹（含 `thXX.exe`）拖到 `一键解包.bat` 上，松手即自动解包；`dist\` 里也附带了一份同名批处理，可和 exe 一起拷走使用。
+- 也可以把游戏文件夹直接拖到 `thwiki-extract.exe` 上，效果等同于 `unpack <游戏目录>`。
+- 双击 `一键解包.bat`（不带文件夹）则启动图形界面。
+
 ### 图形界面（推荐）
 
 1. 运行 `thwiki-extract.exe`（构建后位于 `dist/thwiki-extract.exe`）。
@@ -63,6 +69,7 @@ thwiki-extract.exe config
 cargo test
 cargo build --release --locked
 copy target\release\thwiki-extract.exe dist\thwiki-extract.exe
+copy 一键解包.bat dist\一键解包.bat
 ```
 
 - 运行环境：Windows 10/11 x64，无其他运行时依赖。
@@ -132,6 +139,17 @@ mp3_bitrate = "320k"
 
 recent_games = ["D:\\Touhou\\th20"]
 ```
+
+## 没有 ffmpeg 怎么办？
+
+`ffmpeg` 只用于可选的「同时转 MP3」，不装也不影响其他功能：
+
+- 关闭「同时转 MP3」（或命令行不加 `--mp3`）：BGM 仍会输出 WAV、`BgmForAll.ini`、`BgmForAll+.ini` 与 `BgmList.txt`，可直接使用。
+- 勾选/加了 `--mp3` 但找不到 ffmpeg：程序不会失败，会给出警告并跳过 MP3 转换，其余步骤照常完成。图形界面会在勾选时直接提示。
+- 想启用 MP3，任选一种方式：
+  1. 把 `ffmpeg.exe` 放到 `thwiki-extract.exe` 同目录（程序会自动识别）；
+  2. 安装 ffmpeg 并把它加入 `PATH`；
+  3. 在图形界面「高级设置 → ffmpeg.exe 路径」中选择它，或命令行传 `--ffmpeg "路径\ffmpeg.exe"`，或写进配置 `ffmpeg_path`。
 
 ## 已知限制
 
