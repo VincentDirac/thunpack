@@ -21,7 +21,7 @@ use std::sync::atomic::AtomicBool;
 #[command(
     name = "thwiki-extract",
     version,
-    about = "THBWiki 素材提取器 · 东方正作一键解包（内置 thtk，无需 Python）"
+    about = "东方素材提取器 · 东方正作一键解包（内置 thtk，无需 Python）"
 )]
 struct Cli {
     #[command(subcommand)]

@@ -1,9 +1,10 @@
-# THBWiki 素材提取器（thwiki-extract）
+# 东方素材提取器（thwiki-extract）
 
-面向东方 Project 正作弹幕作品的「一键解包」工具：选好游戏目录，一次得到写 THBWiki 需要的图片、文本、脚本、BGM 与对话 wikitext。
+面向东方 Project 正作弹幕作品（TH06–TH20）的「一键解包」工具：选好游戏目录，一次得到图片、文本、脚本、BGM 与对话 wikitext，适合素材整理、文本查阅、wiki 编辑等用途。
 
 - **单文件可执行**：Rust 编写，内置 thtk，不依赖 Python / pixi / PowerShell。
 - **本地 Web 界面**：双击即用，自动打开浏览器；也可纯命令行调用。
+- **只读解包**：专注把游戏资源拆出来，不包含重打包功能；需要改写或回封资源请使用 thtk、thdat-nc 等工具。
 - **输出集中管理**：默认输出到程序目录下的 `output/`，每次运行前只清空其中 6 个生成子目录，不碰其他文件。
 
 > 旧版 Python + pixi 脚本已移除；需要时可通过 git 标签 `backup/pre-rust-refactor` 找回。
@@ -88,7 +89,7 @@ copy 一键解包.bat dist\一键解包.bat
 | ECL | `thecl -d -rxj` 反编译弹幕脚本 | `ecl/` |
 | 编码 | 把 `data/`、`msg/` 下文本类输出从 Shift-JIS 转为 UTF-8 | 原地覆盖 |
 | BGM | 解析 `thbgm.fmt`，从 `thbgm.dat` 切出 WAV 并生成曲目表 | `bgm/*.wav`、`BgmForAll.ini`、`BgmForAll+.ini`、`BgmList.txt`；`--mp3` 时另生成 `bgm/mp3/` |
-| 对话 | 从 `msg/*.txt` 提取对话，生成 THBWiki wikitext | `dialogue/*.txt` |
+| 对话 | 从 `msg/*.txt` 提取对话，生成 wikitext 格式文本（可用于 THBWiki 等 wiki） | `dialogue/*.txt` |
 
 细节：
 
@@ -154,11 +155,12 @@ recent_games = ["D:\\Touhou\\th20"]
 ## 已知限制
 
 - **libjpeg-turbo 未整合**：随仓库内置的 thtk 尚未链接 libjpeg-turbo，个别使用 JPEG 纹理的作品在 ANM 解包时可能报错；当前按警告处理，其余步骤照常进行。实测 TH19 的 124 个 ANM 均正常解出。
-- 对话 wikitext 为模板化产物，角色名、译名等如需进 wiki 仍需人工校对。
+- 对话 wikitext 为模板化产物，角色名、译名等如需用于 wiki 仍需人工校对。
 - 仅支持 Windows（依赖 thtk 的 Windows 可执行文件与系统目录打开逻辑）。
+- 不支持重打包（回封 DAT/ANM 等）；本工具只做资源提取。
 
 ## 致谢
 
 - thtk 工具集：[thpatch/thtk](https://github.com/thpatch/thtk)（许可与源码说明见 `thtk/` 内文件；`thtk/` 目录用于构建时打包，运行时无需单独安装）
 - BGM 切片思路参考：[thbgm-unpack](https://gitee.com/wdsjimin/thbgm-unpack)
-- 感谢 ZUN、THPatch 与 THBWiki 社区
+- 感谢 ZUN、THPatch、THBWiki 社区及所有东方工具作者

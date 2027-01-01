@@ -2,7 +2,7 @@
 name = "thwiki-extract"
 version = "0.2.0"
 edition = "2024"
-description = "THBWiki asset extractor for Touhou mainline games (thtk embedded, single exe)"
+description = "Touhou mainline game asset extractor (thtk embedded, single exe)"
 license = "MIT"
 publish = false
 
