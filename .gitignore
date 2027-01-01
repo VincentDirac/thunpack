@@ -18,6 +18,9 @@
 .idea/
 .vscode/
 
+# Local assistant workspace data (private notes, memory, logs)
+.workbuddy/
+
 # Logs
 *.log
 
