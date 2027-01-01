@@ -8,7 +8,7 @@
 /output/
 
 # Local runtime config (created next to the exe)
-/thwiki-extract.toml
+/thunpack.toml
 
 # IDE & OS
 .DS_Store

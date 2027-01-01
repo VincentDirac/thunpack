@@ -1,6 +1,6 @@
 [package]
-name = "thwiki-extract"
-version = "0.2.0"
+name = "thunpack"
+version = "0.3.0"
 edition = "2024"
 description = "Touhou mainline game asset extractor (thtk embedded, single exe)"
 license = "MIT"

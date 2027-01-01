@@ -164,24 +164,24 @@ fn clean_path_text(s: &str) -> String {
 
 /// 配置文件的存放位置：优先程序目录（便携），目录不可写时退回 %APPDATA%。
 pub fn pick_config_path(exe_dir: &Path) -> PathBuf {
-    if let Ok(over) = std::env::var("THWIKI_EXTRACT_CONFIG") {
+    if let Ok(over) = std::env::var("THUNPACK_CONFIG") {
         let over = over.trim().trim_matches('"');
         if !over.is_empty() {
             return PathBuf::from(over);
         }
     }
-    let portable = exe_dir.join("thwiki-extract.toml");
+    let portable = exe_dir.join("thunpack.toml");
     if portable.exists() || dir_is_writable(exe_dir) {
         return portable;
     }
     if let Ok(appdata) = std::env::var("APPDATA") {
-        return PathBuf::from(appdata).join("thwiki-extract").join("config.toml");
+        return PathBuf::from(appdata).join("thunpack").join("config.toml");
     }
     portable
 }
 
 fn dir_is_writable(dir: &Path) -> bool {
-    let probe = dir.join(format!(".thwiki-extract-write-test-{}", std::process::id()));
+    let probe = dir.join(format!(".thunpack-write-test-{}", std::process::id()));
     match std::fs::write(&probe, b"") {
         Ok(()) => {
             let _ = std::fs::remove_file(&probe);
@@ -197,10 +197,10 @@ mod tests {
 
     #[test]
     fn config_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("thwiki-extract-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thunpack-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("thwiki-extract.toml");
+        let path = dir.join("thunpack.toml");
         let mut cfg = Config::default();
         cfg.game_dir = "  \"D:\\Touhou\\th18\"  ".into();
         cfg.bgm.loops = 99;
@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn broken_config_falls_back() {
-        let dir = std::env::temp_dir().join(format!("thwiki-extract-test-broken-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thunpack-test-broken-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("c.toml");

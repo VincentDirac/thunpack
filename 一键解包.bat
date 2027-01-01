@@ -5,11 +5,11 @@ chcp 65001 >nul
 rem Drag a game folder onto this file to unpack it.
 rem Double-click to open the GUI.
 
-set "EXE=%~dp0thwiki-extract.exe"
-if not exist "%EXE%" set "EXE=%~dp0dist\thwiki-extract.exe"
-if not exist "%EXE%" set "EXE=%~dp0target\release\thwiki-extract.exe"
+set "EXE=%~dp0thunpack.exe"
+if not exist "%EXE%" set "EXE=%~dp0dist\thunpack.exe"
+if not exist "%EXE%" set "EXE=%~dp0target\release\thunpack.exe"
 if exist "%EXE%" goto :have_exe
-echo 未找到 thwiki-extract.exe。
+echo 未找到 thunpack.exe。
 echo 请先构建并把它放在本脚本同目录，或项目的 dist 目录下。
 echo.
 pause
@@ -32,5 +32,5 @@ goto :done
 echo 解包完成。
 :done
 echo.
-if not defined THWIKI_NO_PAUSE pause
+if not defined THUNPACK_NO_PAUSE pause
 exit /b %CODE%

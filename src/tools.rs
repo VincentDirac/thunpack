@@ -81,9 +81,9 @@ fn tools_from_dir(dir: &Path, source: &str) -> Result<Tools, String> {
 
 fn tools_cache_dir() -> PathBuf {
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        return PathBuf::from(local).join("thwiki-extract").join("tools");
+        return PathBuf::from(local).join("thunpack").join("tools");
     }
-    std::env::temp_dir().join("thwiki-extract-tools")
+    std::env::temp_dir().join("thunpack-tools")
 }
 
 fn extract_embedded_tools() -> Result<Tools, String> {

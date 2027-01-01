@@ -19,7 +19,7 @@ use std::sync::atomic::AtomicBool;
 
 #[derive(Parser)]
 #[command(
-    name = "thwiki-extract",
+    name = "thunpack",
     version,
     about = "东方素材提取器 · 东方正作一键解包（内置 thtk，无需 Python）"
 )]
@@ -107,7 +107,7 @@ fn exe_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// 把游戏文件夹直接拖到 exe 上时，等价于执行 `thwiki-extract unpack <文件夹>`。
+/// 把游戏文件夹直接拖到 exe 上时，等价于执行 `thunpack unpack <文件夹>`。
 fn normalize_drag_drop_args(mut args: Vec<OsString>, is_dir: &dyn Fn(&Path) -> bool) -> Vec<OsString> {
     if args.len() == 2 {
         let raw = args[1].to_string_lossy();
@@ -412,19 +412,19 @@ mod tests {
 
     #[test]
     fn drag_dropped_folder_becomes_unpack() {
-        let args = normalize_drag_drop_args(os(&["thwiki-extract.exe", r"D:\Touhou\th20"]), &|_| true);
-        assert_eq!(args, os(&["thwiki-extract.exe", "unpack", r"D:\Touhou\th20"]));
+        let args = normalize_drag_drop_args(os(&["thunpack.exe", r"D:\Touhou\th20"]), &|_| true);
+        assert_eq!(args, os(&["thunpack.exe", "unpack", r"D:\Touhou\th20"]));
     }
 
     #[test]
     fn drag_drop_ignores_flags_subcommands_and_files() {
-        let flags = normalize_drag_drop_args(os(&["thwiki-extract.exe", "--help"]), &|_| true);
-        assert_eq!(flags, os(&["thwiki-extract.exe", "--help"]));
+        let flags = normalize_drag_drop_args(os(&["thunpack.exe", "--help"]), &|_| true);
+        assert_eq!(flags, os(&["thunpack.exe", "--help"]));
 
-        let detect = normalize_drag_drop_args(os(&["thwiki-extract.exe", "detect"]), &|_| true);
-        assert_eq!(detect, os(&["thwiki-extract.exe", "detect"]));
+        let detect = normalize_drag_drop_args(os(&["thunpack.exe", "detect"]), &|_| true);
+        assert_eq!(detect, os(&["thunpack.exe", "detect"]));
 
-        let file = normalize_drag_drop_args(os(&["thwiki-extract.exe", r"D:\a.txt"]), &|_| false);
-        assert_eq!(file, os(&["thwiki-extract.exe", r"D:\a.txt"]));
+        let file = normalize_drag_drop_args(os(&["thunpack.exe", r"D:\a.txt"]), &|_| false);
+        assert_eq!(file, os(&["thunpack.exe", r"D:\a.txt"]));
     }
 }

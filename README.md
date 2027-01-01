@@ -1,4 +1,4 @@
-# 东方素材提取器（thwiki-extract）
+# 东方素材提取器（thunpack）
 
 面向东方 Project 正作弹幕作品（TH06–TH20）的「一键解包」工具：选好游戏目录，一次得到图片、文本、脚本、BGM 等素材，适合素材整理、文本查阅、wiki 编辑等用途（另附实验性的对话 wikitext 导出）。
 
@@ -14,12 +14,12 @@
 ### 拖拽一键解包（最省事）
 
 - 把游戏文件夹（含 `thXX.exe`）拖到 `一键解包.bat` 上，松手即自动解包；`dist\` 里也附带了一份同名批处理，可和 exe 一起拷走使用。
-- 也可以把游戏文件夹直接拖到 `thwiki-extract.exe` 上，效果等同于 `unpack <游戏目录>`。
+- 也可以把游戏文件夹直接拖到 `thunpack.exe` 上，效果等同于 `unpack <游戏目录>`。
 - 双击 `一键解包.bat`（不带文件夹）则启动图形界面。
 
 ### 图形界面（推荐）
 
-1. 运行 `thwiki-extract.exe`（构建后位于 `dist/thwiki-extract.exe`）。
+1. 运行 `thunpack.exe`（构建后位于 `dist/thunpack.exe`）。
 2. 浏览器会自动打开本地页面；选择游戏目录（包含 `thXX.exe` 的文件夹），页面会显示识别出的作品与版本。
 3. 需要的话修改输出位置、勾选步骤或 BGM 选项，点击「开始一键解包」。
 4. 完成后可一键打开输出文件夹，查看 `dialogue/`、`bgm/`、`anm/` 等。
@@ -27,37 +27,37 @@
 界面里还能管理最近使用的游戏目录、仅清空输出、复制运行日志、自定义 thtk / ffmpeg 路径。关闭页面后进程仍在后台时，可点页脚的「退出程序」。
 
 ```powershell
-thwiki-extract.exe                    # 默认启动 GUI 并自动打开浏览器
-thwiki-extract.exe gui --no-open      # 只启动服务，不打开浏览器
-thwiki-extract.exe gui --port 8765    # 固定端口（默认随机空闲端口）
+thunpack.exe                    # 默认启动 GUI 并自动打开浏览器
+thunpack.exe gui --no-open      # 只启动服务，不打开浏览器
+thunpack.exe gui --port 8765    # 固定端口（默认随机空闲端口）
 ```
 
 ### 命令行
 
 ```powershell
 # 基础解包（输出到程序目录/output，先清空旧的生成子目录）
-thwiki-extract.exe unpack "D:\Touhou\th20"
+thunpack.exe unpack "D:\Touhou\th20"
 
 # 指定输出目录，且不清理旧文件
-thwiki-extract.exe unpack "D:\Touhou\th20" --out "D:\out\th20" --no-clean
+thunpack.exe unpack "D:\Touhou\th20" --out "D:\out\th20" --no-clean
 
 # BGM 同时转 MP3、循环 2 遍、淡出 2 秒、320kbps
-thwiki-extract.exe unpack "D:\Touhou\th12" --mp3 --fade 2 --loops 2 --bitrate 320k
+thunpack.exe unpack "D:\Touhou\th12" --mp3 --fade 2 --loops 2 --bitrate 320k
 
 # 只想要部分步骤
-thwiki-extract.exe unpack "D:\Touhou\th19" --no-dat --no-ecl --no-bgm
+thunpack.exe unpack "D:\Touhou\th19" --no-dat --no-ecl --no-bgm
 
 # 把本次参数写回配置文件（含输出目录、步骤开关、BGM 参数等）
-thwiki-extract.exe unpack "D:\Touhou\th20" --out "D:\out\th20" --save-config
+thunpack.exe unpack "D:\Touhou\th20" --out "D:\out\th20" --save-config
 
 # 检测游戏（输出 JSON）
-thwiki-extract.exe detect "D:\Touhou\th20"
+thunpack.exe detect "D:\Touhou\th20"
 
 # 清空输出目录中的生成内容
-thwiki-extract.exe clean --out "D:\out\th20" --game-dir "D:\Touhou\th20"
+thunpack.exe clean --out "D:\out\th20" --game-dir "D:\Touhou\th20"
 
 # 查看配置路径与当前配置
-thwiki-extract.exe config
+thunpack.exe config
 ```
 
 `unpack` 的步骤开关：`--no-clean`、`--no-dat`、`--no-anm`、`--no-msg`、`--no-ecl`、`--no-encoding`、`--no-bgm`、`--no-dialogue`。其他参数：`--fade <秒>`、`--loops <次数>`、`--bitrate <码率>`、`--tools-dir <目录>`、`--ffmpeg <路径>`。
@@ -69,7 +69,7 @@ thwiki-extract.exe config
 ```powershell
 cargo test
 cargo build --release --locked
-copy target\release\thwiki-extract.exe dist\thwiki-extract.exe
+copy target\release\thunpack.exe dist\thunpack.exe
 copy 一键解包.bat dist\一键解包.bat
 ```
 
@@ -96,7 +96,7 @@ copy 一键解包.bat dist\一键解包.bat
 - **BGM**：`loops = 2` 表示原曲 + 一遍循环后接淡出；`fade` 为淡出秒数（0～30，默认 3）；`BgmForAll.ini` 的 `PATH` 指向原游戏的 `thbgm.dat`，不会复制整个数据包。曲名从 `musiccmt.txt` 解析并写入 `BgmForAll+.ini` 与 `BgmList.txt`。
 - **对话 wikitext（实验性）**：目前只做了基础解析，支持常见的自机/敌机对话、BGM 切换标记，并跳过 staff / vs / end / output 类文本；多种旧式或特殊文本格式尚未解析。
 - **编码**：用 `encoding_rs` 自动判断是否已是合法 UTF-8，不是则按 Shift-JIS 解码后写回，不再需要 chardet。
-- **thtk 来源**：优先使用配置里的工具目录 → 程序目录下的 `thtk/` → 可执行文件内置的 thtk（首次使用时释放到 `%LOCALAPPDATA%\thwiki-extract\tools`）。`thtk/` 仅在构建时参与打包。
+- **thtk 来源**：优先使用配置里的工具目录 → 程序目录下的 `thtk/` → 可执行文件内置的 thtk（首次使用时释放到 `%LOCALAPPDATA%\thunpack\tools`）。`thtk/` 仅在构建时参与打包。
 - **安全校验**：拒绝把磁盘根目录、程序所在目录、游戏目录或其父目录作为输出目录；清空只影响输出根目录下的 6 个生成子目录。
 
 ## 支持作品
@@ -110,11 +110,11 @@ copy 一键解包.bat dist\一键解包.bat
 
 配置文件是 TOML，路径按以下顺序决定：
 
-1. 环境变量 `THWIKI_EXTRACT_CONFIG` 指定的路径；
-2. 程序目录下的 `thwiki-extract.toml`（便携模式，目录可写时）；
-3. `%APPDATA%\thwiki-extract\config.toml`（程序目录不可写时）。
+1. 环境变量 `THUNPACK_CONFIG` 指定的路径；
+2. 程序目录下的 `thunpack.toml`（便携模式，目录可写时）；
+3. `%APPDATA%\thunpack\config.toml`（程序目录不可写时）。
 
-示例（`thwiki-extract.exe config` 可打印当前完整配置）：
+示例（`thunpack.exe config` 可打印当前完整配置）：
 
 ```toml
 game_dir = "D:\\Touhou\\th20"   # 上次选择的游戏目录
@@ -148,7 +148,7 @@ recent_games = ["D:\\Touhou\\th20"]
 - 关闭「同时转 MP3」（或命令行不加 `--mp3`）：BGM 仍会输出 WAV、`BgmForAll.ini`、`BgmForAll+.ini` 与 `BgmList.txt`，可直接使用。
 - 勾选/加了 `--mp3` 但找不到 ffmpeg：程序不会失败，会给出警告并跳过 MP3 转换，其余步骤照常完成。图形界面会在勾选时直接提示。
 - 想启用 MP3，任选一种方式：
-  1. 把 `ffmpeg.exe` 放到 `thwiki-extract.exe` 同目录（程序会自动识别）；
+  1. 把 `ffmpeg.exe` 放到 `thunpack.exe` 同目录（程序会自动识别）；
   2. 安装 ffmpeg 并把它加入 `PATH`；
   3. 在图形界面「高级设置 → ffmpeg.exe 路径」中选择它，或命令行传 `--ffmpeg "路径\ffmpeg.exe"`，或写进配置 `ffmpeg_path`。
 
