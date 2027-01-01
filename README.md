@@ -1,261 +1,146 @@
-# 自用一键式东方正作全解包
+# THBWiki 素材提取器（thwiki-extract）
 
-（其实就是个调包脚本）
+面向东方 Project 正作弹幕作品的「一键解包」工具：选好游戏目录，一次得到写 THBWiki 需要的图片、文本、脚本、BGM 与对话 wikitext。
+
+- **单文件可执行**：Rust 编写，内置 thtk，不依赖 Python / pixi / PowerShell。
+- **本地 Web 界面**：双击即用，自动打开浏览器；也可纯命令行调用。
+- **输出集中管理**：默认输出到程序目录下的 `output/`，每次运行前只清空其中 6 个生成子目录，不碰其他文件。
+
+> 旧版 Python + pixi 脚本已移除；需要时可通过 git 标签 `backup/pre-rust-refactor` 找回。
 
 ## 快速开始
 
-### 基本用法
+### 图形界面（推荐）
 
-将东方游戏目录拖放到 `一键解包.bat` 上，或使用 PowerShell 脚本：
+1. 运行 `thwiki-extract.exe`（构建后位于 `dist/thwiki-extract.exe`）。
+2. 浏览器会自动打开本地页面；选择游戏目录（包含 `thXX.exe` 的文件夹），页面会显示识别出的作品与版本。
+3. 需要的话修改输出位置、勾选步骤或 BGM 选项，点击「开始一键解包」。
+4. 完成后可一键打开输出文件夹，查看 `dialogue/`、`bgm/`、`anm/` 等。
 
-```powershell
-.\unpack.ps1 -GameDir "D:\Touhou\th20"
-```
-
-### 系统要求
-
-- **操作系统**：Windows 10/11
-- **PowerShell**：5.1+（Windows 内置）
-- **Python**：3.10+（必需，用于编码转换、BGM处理等功能）
-
-## 详细用法
-
-### 方法 1：PowerShell 脚本
-
-支持参数化运行、错误处理和日志记录：
+界面里还能管理最近使用的游戏目录、仅清空输出、复制运行日志、自定义 thtk / ffmpeg 路径。关闭页面后进程仍在后台时，可点页脚的「退出程序」。
 
 ```powershell
-# 基础解包（交互式）
-.\unpack.ps1 -GameDir "D:\Touhou\th20"
-
-# 自动化解包（跳过所有确认）
-.\unpack.ps1 -GameDir "D:\Touhou\th20" -Yes
-
-# 试运行（不实际执行）
-.\unpack.ps1 -GameDir "D:\Touhou\th20" -DryRun
-
-# 详细输出
-.\unpack.ps1 -GameDir "D:\Touhou\th20" -Detailed
-
-# 自定义日志文件
-.\unpack.ps1 -GameDir "D:\Touhou\th20" -LogFile "custom.log"
+thwiki-extract.exe                    # 默认启动 GUI 并自动打开浏览器
+thwiki-extract.exe gui --no-open      # 只启动服务，不打开浏览器
+thwiki-extract.exe gui --port 8765    # 固定端口（默认随机空闲端口）
 ```
 
-#### 参数说明
+### 命令行
 
-- `-GameDir`：游戏目录路径（必需，包含 thXX.exe 的文件夹）
-- `-Yes`：自动化模式，跳过所有确认提示
-- `-DryRun`：试运行模式，只显示将要执行的操作，不实际执行
-- `-Detailed`：详细输出模式，显示更多执行信息
-- `-LogFile`：自定义日志文件路径（默认：unpack.log）
+```powershell
+# 基础解包（输出到程序目录/output，先清空旧的生成子目录）
+thwiki-extract.exe unpack "D:\Touhou\th20"
 
-### 方法 2：Python 模块方式
+# 指定输出目录，且不清理旧文件
+thwiki-extract.exe unpack "D:\Touhou\th20" --out "D:\out\th20" --no-clean
 
-使用 pixi 环境运行（自动处理依赖）：
+# BGM 同时转 MP3、循环 2 遍、淡出 2 秒、320kbps
+thwiki-extract.exe unpack "D:\Touhou\th12" --mp3 --fade 2 --loops 2 --bitrate 320k
 
-```bash
-# 基础解包
-pixi run unpack D:\Touhou\th20
+# 只想要部分步骤
+thwiki-extract.exe unpack "D:\Touhou\th19" --no-dat --no-ecl --no-bgm
 
-# 带 MP3 转换的解包（需要 FFmpeg）
-pixi run unpack D:\Touhou\th20 --mp3
+# 把本次参数写回配置文件（含输出目录、步骤开关、BGM 参数等）
+thwiki-extract.exe unpack "D:\Touhou\th20" --out "D:\out\th20" --save-config
 
-# 带淡出效果的解包
-pixi run unpack D:\Touhou\th20 --fade
+# 检测游戏（输出 JSON）
+thwiki-extract.exe detect "D:\Touhou\th20"
 
-# 完整示例：MP3 + 淡出 + 清理
-pixi run unpack D:\Touhou\th20 --mp3 --fade --clean
+# 清空输出目录中的生成内容
+thwiki-extract.exe clean --out "D:\out\th20" --game-dir "D:\Touhou\th20"
+
+# 查看配置路径与当前配置
+thwiki-extract.exe config
 ```
 
-#### Python 命令行选项
+`unpack` 的步骤开关：`--no-clean`、`--no-dat`、`--no-anm`、`--no-msg`、`--no-ecl`、`--no-encoding`、`--no-bgm`、`--no-dialogue`。其他参数：`--fade <秒>`、`--loops <次数>`、`--bitrate <码率>`、`--tools-dir <目录>`、`--ffmpeg <路径>`。
 
-```bash
-python -m thtk_unpack_all_in_one.cli --help
+### 从源码构建
+
+需要 Rust 稳定版工具链（edition 2024）。
+
+```powershell
+cargo test
+cargo build --release --locked
+copy target\release\thwiki-extract.exe dist\thwiki-extract.exe
 ```
 
-常用参数：
+- 运行环境：Windows 10/11 x64，无其他运行时依赖。
+- 仅转 MP3 时需要 `ffmpeg`（在 PATH 中或通过配置 / 界面指定；程序会自动在 PATH 中查找）。
 
-- `game_dir`：游戏目录路径（必要位置参数）
-- `--mp3`：同时将 WAV 转为 MP3（需要 FFmpeg）
-- `--fade <seconds>`：淡出时长，默认 3.0 秒
-- `--clean`：解包前清理输出目录
-- `--no-clean`：不清理输出目录（默认清理）
-- `--skip-dat`：跳过 DAT 解包
-- `--skip-anm`：跳过 ANM 解包
-- `--skip-msg`：跳过 MSG 解包
-- `--skip-ecl`：跳过 ECL 解包
-- `--skip-encoding`：跳过编码转换
-- `--skip-bgm`：跳过 BGM 解包
-- `--skip-dialogue`：跳过对话处理
+## 解包流程与输出
 
-### 方法 3：批处理脚本
+固定顺序：`prepare → dat → anm → msg → ecl → encoding → bgm → dialogue`。
 
-将游戏所在文件夹拖动到 `一键解包.bat` 上，根据提示按 `回车键` 或输入 `y`/`n`。
+| 步骤 | 做什么 | 产物（位于输出根目录下） |
+| --- | --- | --- |
+| 准备 | 校验输出目录并清空 6 个生成子目录 | `data/ anm/ msg/ ecl/ bgm/ dialogue/` |
+| DAT | `thdat -x` 解包 `thXX.dat` | `data/` 原始文件（TH06 等散装文件游戏跳过） |
+| ANM | `thanm -x` 解包 `.anm` 为 PNG 等 | `anm/<类型>/…` 与 `anm/anm.txt` 列表汇总 |
+| MSG | `thmsg -d` 解包对话 / 符卡 / 结局文本 | `msg/` |
+| ECL | `thecl -d -rxj` 反编译弹幕脚本 | `ecl/` |
+| 编码 | 把 `data/`、`msg/` 下文本类输出从 Shift-JIS 转为 UTF-8 | 原地覆盖 |
+| BGM | 解析 `thbgm.fmt`，从 `thbgm.dat` 切出 WAV 并生成曲目表 | `bgm/*.wav`、`BgmForAll.ini`、`BgmForAll+.ini`、`BgmList.txt`；`--mp3` 时另生成 `bgm/mp3/` |
+| 对话 | 从 `msg/*.txt` 提取对话，生成 THBWiki wikitext | `dialogue/*.txt` |
 
-### 注意事项
+细节：
 
-- 游戏文件夹名最好不要带有空格或特殊字符
-- 建议使用全英文+数字的形式以避免编码问题
-- 首次运行前确保所有依赖工具已正确安装
+- **BGM**：`loops = 2` 表示原曲 + 一遍循环后接淡出；`fade` 为淡出秒数（0～30，默认 3）；`BgmForAll.ini` 的 `PATH` 指向原游戏的 `thbgm.dat`，不会复制整个数据包。曲名从 `musiccmt.txt` 解析并写入 `BgmForAll+.ini` 与 `BgmList.txt`。
+- **对话 wikitext**：自动跳过 staff / vs / end / output 类文本，按自机与敌机标记分段，并标注 BGM 切换与曲名。
+- **编码**：用 `encoding_rs` 自动判断是否已是合法 UTF-8，不是则按 Shift-JIS 解码后写回，不再需要 chardet。
+- **thtk 来源**：优先使用配置里的工具目录 → 程序目录下的 `thtk/` → 可执行文件内置的 thtk（首次使用时释放到 `%LOCALAPPDATA%\thwiki-extract\tools`）。`thtk/` 仅在构建时参与打包。
+- **安全校验**：拒绝把磁盘根目录、程序所在目录、游戏目录或其父目录作为输出目录；清空只影响输出根目录下的 6 个生成子目录。
 
-### 清理解包文件
+## 支持作品
 
-点击 `点击清空解包文件.bat` 可清空所有生成内容。
+- 支持 thtk 版本表中的东方正作弹幕作品（TH06～TH20，含 `thXXtr.exe` 体验版）；格斗作（如 th145、th155）不支持。
+- 已实测：TH06～TH13、TH15、TH17、TH18、TH19、TH20（含 TH20 体验版）。其余版本理论支持，未逐一实测。
+- TH06 为散装文件结构：跳过 `dat` 步骤直接读取游戏目录中的 `.anm/.msg/.ecl`，且跳过 BGM 步骤。
+- 个别文件解包失败会记为警告并继续流程，不会让整次运行失败；若 thtk 本身报错，请向 thtk 项目反馈。
 
-建议在解包不同游戏前清理，以避免文件混淆。
+## 配置
 
-## 环境要求和依赖
+配置文件是 TOML，路径按以下顺序决定：
 
-### 必需工具
+1. 环境变量 `THWIKI_EXTRACT_CONFIG` 指定的路径；
+2. 程序目录下的 `thwiki-extract.toml`（便携模式，目录可写时）；
+3. `%APPDATA%\thwiki-extract\config.toml`（程序目录不可写时）。
 
-- **PowerShell 5.1+**：Windows 内置，用于运行 unpack.ps1 脚本
-- **Python 3.10+**：用于编码转换、BGM处理、对话生成等功能
-- **thtk 工具集**：东方正作解包工具（项目已内置）
-  - thanm.exe：动画文件解包
-  - thdat.exe：数据文件解包
-  - thmsg.exe：消息文件解包
-  - thecl.exe：脚本文件解包
+示例（`thwiki-extract.exe config` 可打印当前完整配置）：
 
-### 可选工具
+```toml
+game_dir = "D:\\Touhou\\th20"   # 上次选择的游戏目录
+output_dir = ""                 # 留空 = 程序目录/output
+tools_dir = ""                  # 留空 = 程序目录/thtk 或内置 thtk
+ffmpeg_path = ""                # 留空 = 在 PATH 中查找 ffmpeg
 
-- **pixi**：Python 环境管理器（推荐，用于运行 Python 脚本）
-  - 下载：[https://pixi.sh/](https://pixi.sh/)
-- **FFmpeg**：音频格式转换（MP3 转换时需要）
-  - 下载：[https://ffmpeg.org/download.html](https://ffmpeg.org/download.html)
+[steps]
+dat = true
+anm = true
+msg = true
+ecl = true
+encoding = true
+bgm = true
+dialogue = true
+clean_before = true
 
-### Python 依赖包（自动安装）
+[bgm]
+loops = 2
+fade = 3.0
+mp3 = false
+mp3_bitrate = "320k"
 
-- chardet：字符编码检测
-- numpy：数值计算
+recent_games = ["D:\\Touhou\\th20"]
+```
 
-## 支持的游戏
+## 已知限制
 
-- **已验证**：星莲船（th12）、鬼形兽（th17）、虹龙洞（th18）、兽王园（th19）、锦上京（th20）
-- **理论支持**：th06～th20（东方新作弹幕作）
-- **不支持**：旧作、游泳作、刚欲异闻等
-- **其他说明**：可能存在 bug，欢迎反馈；若为 thtk 工具本身报错，请去 thtk 项目反馈
+- **libjpeg-turbo 未整合**：随仓库内置的 thtk 尚未链接 libjpeg-turbo，个别使用 JPEG 纹理的作品在 ANM 解包时可能报错；当前按警告处理，其余步骤照常进行。实测 TH19 的 124 个 ANM 均正常解出。
+- 对话 wikitext 为模板化产物，角色名、译名等如需进 wiki 仍需人工校对。
+- 仅支持 Windows（依赖 thtk 的 Windows 可执行文件与系统目录打开逻辑）。
 
-## 故障排除
+## 致谢
 
-### PowerShell 脚本问题
-
-- **执行策略错误**：运行 `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`
-- **路径包含空格**：用引号包围路径，如 `.\unpack.ps1 -GameDir "C:\Games\Touhou th20"`
-- **权限不足**：以管理员身份运行 PowerShell
-
-### 工具 / 环境未找到或版本错误
-
-- 确认 `thtk` 文件夹存在且包含 `thanm.exe`、`thdat.exe`、`thmsg.exe`、`thecl.exe`
-- 如果使用 `pixi`，确保已安装且在 PATH 中：`pixi run python --version`
-- 如果使用系统 Python，确保 `python` 在 PATH 中并且版本 >= 3.10：`python --version`
-- 推荐 Python 3.10+，优先 3.11 或 3.12，以避免编码和依赖问题
-
-#### 找不到 thtk
-
-- 错误信息：`找不到 thdat` 或 `thdat 命令不存在`
-- 解决：安装 thtk 并加入 PATH，参考 [thtk 项目](https://github.com/thpatch/thtk)
-
-#### 找不到 FFmpeg（使用 `--mp3` 时）
-
-- 错误信息：`ffmpeg 命令不存在` 或 `找不到 ffmpeg`
-- 解决：安装 FFmpeg 并加入 PATH，参考 [FFmpeg 下载](https://ffmpeg.org/download.html)
-
-#### Python 版本/环境问题
-
-- 错误信息：`python 不是内部或外部命令`、`ModuleNotFoundError` 或 `SyntaxError`
-- 解决：
-  - 安装 Python 3.10+ 并加入 PATH
-  - 运行 `python -m pip install -r requirements.txt`（如果有）
-  - 推荐使用 `pixi` 创建独立环境：`pixi install python@3.11`、`pixi run python -m pip install -r requirements.txt`
-
-### 版本检测失败
-
-- 确保游戏目录包含 thXX.exe 文件（XX 为版本号）
-- 支持的格式：th12.exe, th17tr.exe（试玩版）等
-- 如果有多个 exe 文件，会自动选择最新版本
-
-### 文件解包失败
-
-- 检查游戏文件完整性
-- 确认有足够磁盘空间
-- 查看 unpack.log 文件获取详细错误信息
-
-### 编码转换问题
-
-- 某些文本文件可能需要手动检查编码
-- 如果转换后出现乱码，可能是特殊字符编码问题
-
-### 常见日志消息
-
-- `[INFO]`：正常操作信息
-- `[WARN]`：警告信息，不影响执行
-- `[ERROR]`：错误信息，需要注意
-
-## 项目结构
-
-### 核心脚本
-
-- **unpack.ps1**：PowerShell 脚本版本的主解包工具
-  - 支持参数化运行、错误处理、日志记录等高级功能
-  - 推荐使用方式
-
-- **一键解包.bat**：主要的批处理脚本
-  - 传统方式，拖拽游戏目录即可使用
-
-- **点击清空解包文件.bat**：清理脚本
-  - 清理所有解包生成的文件和目录
-  - 建议在解包不同游戏前使用
-
-### Python 脚本
-
-- **upack.py**：Python 主程序入口
-- **shift_jis_to_utf-8.py**：编码转换脚本
-  - 将文本文件从 Shift-JIS 转换为 UTF-8
-- **thbgm.py**：BGM 音频提取脚本
-  - 基于 thbgm-unpack 修改，支持淡出效果
-  - 项目源地址：[https://gitee.com/wdsjimin/thbgm-unpack](https://gitee.com/wdsjimin/thbgm-unpack)
-- **transBFA.py**：BGM 文件名转换脚本
-  - 将 BgmForAll.ini 中的文件名替换为曲目名
-- **transDialogue.py**：对话文本提取脚本
-  - 从 .msg 文件提取对话内容，生成 wikitext 格式
-
-### 工具和配置
-
-- **thtk/**：东方正作解包工具集
-  - 由 thpatch 社区开发
-  - 项目地址：[https://github.com/thpatch/thtk](https://github.com/thpatch/thtk)
-  - 包含 thanm.exe、thdat.exe、thmsg.exe、thecl.exe 等工具
-
-- **pixi.toml**：pixi 环境配置文件
-- **pyproject.toml**：Python 项目配置和依赖
-
-### 输出目录
-
-- **data/**：解包后的游戏数据文件
-- **anm/**：图片文件输出目录
-- **msg/**：对话文件输出目录
-- **ecl/**：脚本文件输出目录
-- **bgm/**：曲目文件输出目录
-- **dialogue/**：对话文本输出目录
-
-## 贡献和反馈
-
-欢迎提交 Issue 和 Pull Request！
-
-- 项目主页：[GitHub Repository]
-- Bug 反馈：请提供详细的错误信息和日志
-- 功能建议：欢迎提出改进意见
-
-## 许可证
-
-本项目仅供学习和研究使用，请遵守相关法律法规。
-
-## 说明
-
-纯娱乐练手内容。还有诸多可拓展和改进之处。该项目致力于为东方同人创作者提供快速、便利的素材提取工具。
-
-## 感谢
-
-- 感谢博丽神主 ZUN，感谢 THPatch 及 THBWiki
-- 感谢 [thtk 项目](https://github.com/thpatch/thtk)
-- 感谢 [thbgm-unpack 项目](https://gitee.com/wdsjimin/thbgm-unpack)
+- thtk 工具集：[thpatch/thtk](https://github.com/thpatch/thtk)（许可与源码说明见 `thtk/` 内文件；`thtk/` 目录用于构建时打包，运行时无需单独安装）
+- BGM 切片思路参考：[thbgm-unpack](https://gitee.com/wdsjimin/thbgm-unpack)
+- 感谢 ZUN、THPatch 与 THBWiki 社区
