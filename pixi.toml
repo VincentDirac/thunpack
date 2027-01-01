@@ -10,8 +10,8 @@ install = "pip install -e ."
 unpack = "python -m thtk_unpack_all_in_one.cli"
 
 [dependencies]
-numpy = ">=2.4.3,<3"
-chardet = ">=7.2.0,<8"
-ffmpeg = ">=8.0.1,<9"
+numpy = ">=2.5.1,<3"
+chardet = ">=7.4.3,<8"
+ffmpeg = ">=8.1.2,<9"
 python = ">=3.10,<3.15"
-pip = ">=24.0,<27"
+pip = ">=26.2.1,<27"
