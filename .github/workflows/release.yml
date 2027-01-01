@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $name = "thunpack-$tag-win64"
+          $dir = Join-Path "package" $name
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item "target/release/thunpack.exe" $dir
+          Get-ChildItem -Path . -Filter "*.bat" -File | Copy-Item -Destination $dir
+          Copy-Item "README.md", "LICENSE" $dir
+          $licenses = Join-Path $dir "licenses"
+          New-Item -ItemType Directory -Force -Path $licenses | Out-Null
+          Get-ChildItem -Path "thtk" -Filter "COPYING*.txt" -File | Copy-Item -Destination $licenses
+          Compress-Archive -Path $dir -DestinationPath "$name.zip"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: thunpack-*-win64.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            Windows x64 解压即用：双击 `thunpack.exe` 或把游戏文件夹拖到 `一键解包.bat` 上。
+            需要 Windows 10/11；仅在转 MP3 时需要 ffmpeg（可选）。

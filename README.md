@@ -7,7 +7,13 @@
 - **只读解包**：专注把游戏资源拆出来，不包含重打包功能；需要改写或回封资源请使用 thtk、thdat-nc 等工具。
 - **输出集中管理**：默认输出到程序目录下的 `output/`，每次运行前只清空其中 6 个生成子目录，不碰其他文件。
 
-> 旧版 Python + pixi 脚本已移除；需要时可通过 git 标签 `backup/pre-rust-refactor` 找回。
+> 旧版 Python + pixi 脚本已归档；可用 git 标签 `backup/pre-rust-refactor` 查看，对应旧版 Release 仅作留档，不再维护。
+
+## 下载
+
+- 新版（Windows x64）：到 [GitHub Releases](https://github.com/VincentDirac/thunpack/releases) 下载 `thunpack-v<版本>-win64.zip`，解压后双击 `thunpack.exe`，或把游戏文件夹拖到 `一键解包.bat` 上。
+- 旧版 Python 脚本：在同一 Releases 页面查看「Python 旧版（归档）」。
+- 压缩包内已附带 `README.md`、`LICENSE` 与 `thtk` 的许可文件，无需另外安装 Python 或 thtk。
 
 ## 快速开始
 
