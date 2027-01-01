@@ -1,42 +1,14 @@
-# VSCode
-.vscode
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+# Rust build artifacts
+/target/
 
-# Python
-__pycache__/
-*.py[cod]
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
+# Local build output & scratch runs
+/dist/
+/.scratch/
+/test-output/
+/output/
 
-# Testing
-.pytest_cache
-.tox/
-.coverage
-htmlcov/
-
-# pixi environments
-.pixi/*
-!.pixi/config.toml
-pixi.lock
+# Local runtime config (created next to the exe)
+/thwiki-extract.toml
 
 # IDE & OS
 .DS_Store
@@ -44,14 +16,14 @@ pixi.lock
 *.swo
 *~
 .idea/
+.vscode/
 
 # Logs
 *.log
 
-# Generated unpacking files (optional - uncomment if you don't want to track outputs)
-# anm/
-# bgm/
-# data/
-# ecl/
-# msg/
-# dialogue/
+# Python cache artifacts (legacy, in case old files are checked out)
+.pixi/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
